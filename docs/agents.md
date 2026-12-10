@@ -10,7 +10,7 @@ https://eotles.com/SEEK-release/agents.md
 
 ## What SEEK is
 
-SEEK (Synthetic EHR Event Kit) is an open lab for medical event foundation models (MEFMs). An MEFM is a decoder-only transformer that reads a patient's record as a sequence of event tokens (visits, diagnoses, medications, procedures, lab results, time gaps) and predicts the next token. Sampling many continuations gives possible futures; the fraction of futures in which an outcome appears is a risk estimate.
+SEEK (Synthetic EHR Event Kit) is an open lab for medical event foundation models (MEFMs). An MEFM is a decoder-only transformer that reads a patient's record as a sequence of event tokens (visits, diagnoses, medications, procedures, lab results, time gaps) and predicts the next token. Sampling many continuations gives possible futures. To estimate how often the model generates an outcome, specify the time horizon and how you count futures that end early.
 
 - Every patient is synthetic, generated with Synthea. There are no real records anywhere in the release.
 - v0.0.0 is a feasibility study: seven checkpoints in four sizes, all Qwen2 models in Hugging Face Transformers, with a 1,207-token vocabulary and an 8,192-token context, trained on 91,820 synthetic patients.
@@ -20,20 +20,27 @@ SEEK (Synthetic EHR Event Kit) is an open lab for medical event foundation model
 
 macOS on Apple silicon or Linux, Python 3.12, about five minutes. A CPU is enough for SEEK-T, SEEK-S and SEEK-M.
 
-Run `which python3.12` before you start. If it prints nothing, or a path inside another project's `.venv`, clone with the first line below and take the uv block for the rest.
+[ai-research-env](https://github.com/eotles/ai-research-env) is a useful Python 3.12 base for broader research work. Its PyTorch and Transformers versions differ from this quickstart. Use a separate `.venv` with the versions below to reproduce the SEEK v0.0.0 examples.
+
+Run `which python3.12` before you start. If it prints nothing or a path inside another project's `.venv`, use the uv block after cloning. If you already have a checkout, start at its root and skip the clone.
 
 ```bash
 git clone https://github.com/eotles/SEEK-release.git && cd SEEK-release
-python3.12 -m venv .venv && source .venv/bin/activate
-python -m pip install torch==2.6.0 --index-url https://download.pytorch.org/whl/cpu
+```
+
+Run one of the next two blocks from the repository root. Stop if any command fails, including a download or verification in a later recipe.
+
+```bash
+python3.12 -m venv .venv && source .venv/bin/activate &&
+python -m pip install torch==2.6.0 --index-url https://download.pytorch.org/whl/cpu &&
 python -m pip install transformers==4.53.2 pyarrow==19.0.1 safetensors==0.8.0 huggingface_hub==0.36.0 polars==1.44.1 PyYAML
 ```
 
-The [uv](https://docs.astral.sh/uv/) block replaces the last three lines. Use it in the two cases above, or if the `venv` line fails, as it does on Debian and Ubuntu until `python3.12-venv` is installed. `UV_VENV_CLEAR=1` replaces the half-built `.venv` that a failed attempt leaves behind.
+Use [uv](https://docs.astral.sh/uv/) if you need Python 3.12 or the `venv` step fails, for example on Debian or Ubuntu without `python3.12-venv`. If that attempt just left a half-built `.venv`, prefix the first command below with `UV_VENV_CLEAR=1` to replace it. This deletes the contents of the environment, so only use it for that failed attempt.
 
 ```bash
-UV_VENV_CLEAR=1 uv venv --python 3.12 .venv && source .venv/bin/activate
-uv pip install torch==2.6.0 --index-url https://download.pytorch.org/whl/cpu
+uv venv --python 3.12 .venv && source .venv/bin/activate &&
+uv pip install torch==2.6.0 --index-url https://download.pytorch.org/whl/cpu &&
 uv pip install transformers==4.53.2 pyarrow==19.0.1 safetensors==0.8.0 huggingface_hub==0.36.0 polars==1.44.1 PyYAML
 ```
 
@@ -54,7 +61,7 @@ It prints one line when a download starts and one when the component has verifie
 Give SEEK-T 32 tokens of a synthetic patient's history and generate eight more, greedily. This takes about 15 seconds.
 
 ```bash
-scripts/seek_get.sh SEEK-T sample-dataset
+scripts/seek_get.sh SEEK-T sample-dataset &&
 python -B consumer-source/scripts/try_seek_release.py \
   --model downloads/SEEK-T --sample downloads/sample-dataset --device cpu \
   --prompt-tokens 32 --new-tokens 8
@@ -105,7 +112,7 @@ Run these from the repository root with the environment active. Each starts by f
 ### 1. Run any checkpoint
 
 ```bash
-scripts/seek_get.sh SEEK-M sample-dataset
+scripts/seek_get.sh SEEK-M sample-dataset &&
 python -B consumer-source/scripts/try_seek_release.py \
   --model downloads/SEEK-M --sample downloads/sample-dataset --device cpu
 ```
@@ -115,7 +122,7 @@ python -B consumer-source/scripts/try_seek_release.py \
 The release's `seek.inference` library handles loading, seeded sampling and stopping. This picks a held-out encounter, samples four completions with one model, each running until that encounter closes, and saves the token ids to `downloads/futures-<MODEL>.json` for recipe 4. Each run replaces that model's file. Run it once per model to compare models on the same case. Four SEEK-M futures take about 10 seconds on a laptop CPU, and up to a minute when the history runs to several thousand tokens.
 
 ```bash
-scripts/seek_get.sh SEEK-M benchmark
+scripts/seek_get.sh SEEK-M benchmark &&
 PYTHONPATH=consumer-source/src python -B - <<'PY'
 import json, sys
 from pathlib import Path
@@ -132,7 +139,10 @@ FUTURES = 4
 held_out = [c for c in pq.read_table("downloads/benchmark/panels/core/history_sample/case_contexts.parquet").to_pylist()
             if c["condition"] == "true_history"]
 typed = [c for c in held_out if c["encounter_type"] == ENCOUNTER]
-pool = [c for c in held_out if c["evaluation_case_id"] == CASE] if isinstance(CASE, str) else typed[CASE:CASE + 1]
+if isinstance(CASE, str):
+    pool = [c for c in held_out if c["evaluation_case_id"] == CASE]
+else:
+    pool = typed[CASE:CASE + 1] if 0 <= CASE < len(typed) else []
 if not pool:
     sys.exit(f"No held-out case for ENCOUNTER={ENCOUNTER!r}, CASE={CASE!r}: {len(typed)} cases have that type "
              "(type names are upper case; indexes start at 0)")
@@ -161,17 +171,17 @@ PY
 - Every model uses the same default `base_seed` (1729), so futures from two models are paired draws. Similar first tokens across models do not mean the models agree.
 - `stop_reasons` says how each future ended: `matching_encounter_end` when the encounter closed, `timeline_end` at the end of the record, or `max_new_tokens` at the cap. Count these when you compare models. The rule counts depth: if a future opens another visit of the same type, that visit has to close before the original can. So a future can contain an end of its own type and still be marked `max_new_tokens`.
 - Another visit can open or close inside an encounter, in the released records as well as in sampled futures: of the 195 held-out encounters, 13 contain another visit's start and 8 contain another type's end. That alone is not a model error. A future that never closes its encounter can run on into later visits or a new patient header before the cap. Report that as model behavior, not a bug.
-- The cap is 256 new tokens, or the room left in the 8,192-token context when that is less: 11 of the 195 histories leave only 11 to 40 tokens. With `context_policy="error"` the library refuses to drop the start of a history. Its default, `"left"`, drops it without saying so.
-- `protocols/core.yaml` in the benchmark holds the settings behind the published encounter-completion results: 32 futures, 128 new tokens and the stricter `strict_encounter` policy, which also stops, and records a failure, at another visit's start or end, a death or the end of the record.
-- Four futures show variety. To estimate how often an event occurs, sample many more.
+- The cap is 256 new tokens or the room left in the 8,192-token context, whichever is smaller. When building the benchmark, SEEK shortened 11 of the 195 histories to leave room for the observed targets (11 to 40 tokens). For those cases the generation cap equals the length of the observed target. With `context_policy="error"`, sampling preserves the supplied prompt or raises an error.
+- `protocols/core.yaml` in the benchmark holds the published encounter-completion settings. That evaluation uses 360 cases from `panels/core/current_encounter/cohort.parquet`, 32 futures per case, up to 128 new tokens and the `strict_encounter` policy. Another visit's start, a mismatched end, death or the end of the record before the expected close counts as a failure.
+- Four futures illustrate model behavior. Increase `FUTURES` for more draws. Rerunning the same settings reuses the same seeds. Report how many futures stopped before the encounter closed.
 - `seek.inference.parsing.parse_timeline` turns ids into structured events with elapsed time.
 
 ### 3. Compare models on held-out encounters
 
-Surprise is −log₂ p of each actual token; averaged, that is cross-entropy in bits per token. This scores each model on the held-out encounters of one type, given each patient's full history, and counts the cases where the second model is less surprised.
+Surprise is −log₂ p of each observed token. Its average is cross-entropy in bits per token. Given the history that fits in the context window and the opening tokens of the current visit, this recipe scores the remaining encounter tokens. It also counts the cases where the second model is less surprised.
 
 ```bash
-scripts/seek_get.sh SEEK-T SEEK-M benchmark
+scripts/seek_get.sh SEEK-T SEEK-M benchmark &&
 python -B - <<'PY'
 import math, pyarrow.parquet as pq, torch
 from transformers import Qwen2ForCausalLM
@@ -182,6 +192,8 @@ DEVICE = "cpu"                  # "mps" on Apple silicon, "cuda" on NVIDIA
 
 cases = [c for c in pq.read_table("downloads/benchmark/panels/core/history_sample/case_contexts.parquet").to_pylist()
          if c["condition"] == "true_history" and ENCOUNTER in (None, c["encounter_type"])]
+if not cases:
+    raise SystemExit(f"No held-out cases for ENCOUNTER={ENCOUNTER!r}. Check the spelling and use upper case.")
 per_case = {}
 for name in MODELS:
     model = Qwen2ForCausalLM.from_pretrained(f"downloads/{name}/checkpoint", torch_dtype=torch.float32).to(DEVICE).eval()
@@ -210,8 +222,8 @@ These numbers are not the published `overall_nll` of recipe 5. That one is in na
 The project site's decoder groups tokens into events and names the codes. For each case in `downloads/futures-*.json` from recipe 2, this prints the last 30 events of the patient's history, what actually happened, and every model's futures for that case. A future longer than 40 events is cut there, with a count of the rest; the full ids stay in the JSON file. Futures from two models appear under one case only if both ran it. It needs Node 18 or later. Run it from the repository root, because the import path is relative to it. Any checkpoint's vocabulary works, since they are identical.
 
 ```bash
-scripts/seek_get.sh SEEK-T
-python -B -c "import json, pyarrow.parquet as pq; json.dump(pq.read_table('downloads/SEEK-T/vocabulary.parquet', columns=['token', 'category']).to_pylist(), open('downloads/vocab.json', 'w'))"
+scripts/seek_get.sh SEEK-T &&
+python -B -c "import json, pyarrow.parquet as pq; json.dump(pq.read_table('downloads/SEEK-T/vocabulary.parquet', columns=['token', 'category']).to_pylist(), open('downloads/vocab.json', 'w'))" &&
 node --input-type=module -e "
 import { readFileSync, readdirSync } from 'node:fs';
 import { decodeEvents } from './docs/lab/decode.js';
@@ -235,7 +247,7 @@ for (const id of new Set(runs.map(run => run.case))) {
 ### 5. Compare with the published results
 
 ```bash
-scripts/seek_get.sh results
+scripts/seek_get.sh results &&
 python -B - <<'PY'
 import pyarrow.csv as pc
 rows = pc.read_csv("downloads/results/metrics.csv").to_pylist()
@@ -250,7 +262,7 @@ for r in final:
 PY
 ```
 
-Each row of `metrics.csv` is one model, training milestone, task and metric: token loss (overall and by token role), encounter completion, history utilization, next-encounter forecasts, calibration and the four forecast panels. Filter on `panel`, `outcome_name`, `horizon_days` and `probability_mode` (`end_to_end` or `conditional_usable`). The panels and their outcomes are `inpatient_discharge` (`inpatient_readmission`, `post_inpatient_acute_care_reutilization`), `ed_discharge` (`ed_revisit`, `post_ed_hospitalization`), `ambulatory` (`acute_care_utilization`) and `long_term_shared` (`type_2_diabetes`, `heart_failure`, `ckd_stage3_plus`, `major_ascvd_event`). The loss and encounter-completion rows cover all encounter types together; for a comparison on one type, use recipe 3. Only `brier_score` rows carry a confidence interval (`ci_lower`, `ci_upper`); the rest are point estimates.
+Each row of `metrics.csv` is one model, training milestone, task and metric: token loss (overall and by token role), encounter completion, history utilization, next-encounter forecasts, calibration and the four forecast panels. Filter on `panel`, `outcome_name`, `horizon_days` and `probability_mode`. For the forecast panels, `end_to_end` uses all draws as the denominator. `conditional_usable` uses only draws that reach the horizon or end with a qualifying death. The panels and their outcomes are `inpatient_discharge` (`inpatient_readmission`, `post_inpatient_acute_care_reutilization`), `ed_discharge` (`ed_revisit`, `post_ed_hospitalization`), `ambulatory` (`acute_care_utilization`) and `long_term_shared` (`type_2_diabetes`, `heart_failure`, `ckd_stage3_plus`, `major_ascvd_event`). The loss and encounter-completion rows cover all encounter types together; for a comparison on one type, use recipe 3. Only `brier_score` rows carry a confidence interval (`ci_lower`, `ci_upper`); the rest are point estimates.
 
 ## Benchmark map
 
