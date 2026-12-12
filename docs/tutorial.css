@@ -32,6 +32,22 @@
   padding-block: clamp(1.75rem, 3.5vw, 3rem) clamp(1rem, 2vw, 1.75rem);
 }
 
+.lab-stepwise-link {
+  display: grid;
+  align-content: center;
+  justify-self: start;
+  gap: .2rem;
+  padding: .7rem 1rem;
+  border: 1px solid #a9c3b6;
+  border-radius: .4rem;
+  background: #f1f6ef;
+  color: var(--lab-deep);
+  text-decoration: none;
+}
+.lab-stepwise-link strong { text-decoration: underline; text-underline-offset: .18em; }
+.lab-stepwise-link span { color: var(--lab-muted); font-size: .9rem; }
+.lab-stepwise-link:hover, .lab-stepwise-link:focus-visible { background: #e3efe4; border-color: var(--lab-teal); }
+
 .lab-main .lab-kicker,
 .lab-mini,
 .lab-spec dt,

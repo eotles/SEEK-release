@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <meta name="theme-color" content="#14353f">
   <meta name="description" content="Build a synthetic patient trajectory one token at a time. Inspect SEEK-T’s next-token probabilities and choose which future to follow.">
-  <title>Generate a trajectory · SEEK</title>
+  <title>Step-by-step trajectory generator · SEEK</title>
   <link rel="icon" href="../assets/seek-mark.svg" type="image/svg+xml">
   <link rel="stylesheet" href="../site.css">
   <link rel="stylesheet" href="../generation.css">
@@ -37,8 +37,8 @@
   <main id="main" class="wrap">
     <header class="gen-intro">
       <a class="gen-parent" id="return-to-lab" href="../tutorial.html?case=three-visits#trajectory-map">Back to the trajectory lab</a>
-      <h1>Generate a trajectory<span>.</span></h1>
-      <p>SEEK-T reads a patient’s history and scores what could come next. Choose one token, add it to the history, and see how that choice changes the next prediction.</p>
+      <h1>Step-by-step trajectory generator<span>.</span></h1>
+      <p>Begin with the patient’s recorded history. Choose one of SEEK-T’s three most likely next tokens, add it to the history, and see how your choice changes the next prediction.</p>
     </header>
     <p id="generation-loading" role="status">Loading the checkpoint’s next-token probabilities…</p>
     <noscript><p>Enable JavaScript to explore and change the sampled tokens.</p></noscript>

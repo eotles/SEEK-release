@@ -1,3 +1,4 @@
+import {saveForecastSelection, selectedHorizon} from './forecast-location.js';
 // One draw per patient, with every covered trajectory for that patient equally
 // likely. Discrete convolution gives the workload distribution without sampling
 // the cohort again or enumerating every possible combination of trajectories.
@@ -131,8 +132,6 @@ function unitFor(count, unit) {
 export function mountPopulation(host, data) {
   host.classList.add('pop-view');
   host.innerHTML = `
-    <header class="pop-header"><h2>How many visits follow discharge?</h2>
-      <p>Start with a group of patients leaving the emergency department. SEEK-T gives each person several possible futures. Choose which encounters to count and how long to follow each patient after discharge.</p></header>
     <div class="pop-controls">
       <label>Encounter type<select data-control="workload"></select></label>
       <label>Follow-up after discharge<select data-control="horizon"></select></label>
@@ -148,7 +147,7 @@ export function mountPopulation(host, data) {
           <p class="pop-chart-example"></p>
         </figure>
         <div class="pop-summary" role="status" aria-live="polite" aria-atomic="true">
-          <h3>Average model total</h3>
+          <h2>Average model total</h2>
           <p class="pop-headline"><strong data-value="mean"></strong> <span class="pop-unit"></span></p>
           <dl><div><dt>Middle 90% of model totals</dt><dd data-value="interval"></dd></div><div><dt>Observed in the synthetic records</dt><dd data-value="observed"></dd></div></dl>
           <p class="pop-compare-note"></p>
@@ -288,12 +287,23 @@ export function mountPopulation(host, data) {
 
   service.replaceChildren(...data.workloads.map(item => new Option(item.label, item.key)));
   horizon.replaceChildren(...data.horizons.map(day => new Option(`${day} days`, String(day))));
-  if (data.horizons.includes(30)) horizon.value = '30';
+  function restoreSelection() {
+    const query = new URLSearchParams(window.location.search);
+    const key = query.get('workload');
+    service.value = data.workloads.find(item => item.key === key)?.key ?? data.workloads[0].key;
+    horizon.value = String(selectedHorizon(data.horizons, query));
+    renderCohort();
+  }
+  function changeSelection() {
+    saveForecastSelection({workload:service.value, horizon:horizon.value});
+    renderCohort();
+  }
+  window.addEventListener('popstate', restoreSelection);
   planning.addEventListener('change', renderLimit);
   walkthrough.addEventListener('toggle', drawExample);
   query('.pop-redraw').addEventListener('click', drawExample);
-  service.addEventListener('change', renderCohort);
-  horizon.addEventListener('change', renderCohort);
+  service.addEventListener('change', changeSelection);
+  horizon.addEventListener('change', changeSelection);
   function changeLimit(event) {
     const value = event.target.valueAsNumber;
     if (!Number.isSafeInteger(value) || value < 0) return;
@@ -307,7 +317,7 @@ export function mountPopulation(host, data) {
   limitInput.addEventListener('input', changeLimit);
   slider.addEventListener('input', changeLimit);
   limitInput.addEventListener('change', () => { limitInput.value = limit; });
-  renderCohort();
+  restoreSelection();
   let repaint;
   const resize = new ResizeObserver(([entry]) => {
     const width = Math.round(entry.contentRect.width);
@@ -317,6 +327,7 @@ export function mountPopulation(host, data) {
   });
   resize.observe(query('.pop-chart'));
   return () => {
+    window.removeEventListener('popstate', restoreSelection);
     resize.disconnect();
     if (repaint) cancelAnimationFrame(repaint);
   };

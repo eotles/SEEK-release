@@ -41,7 +41,7 @@
       <header class="reading-hero">
         <a href="./contribute.html" class="guide-parent">Work with SEEK</a>
         <h1>Train and evaluate a model</h1>
-        <p>Could a model learn to predict the next event from a patient’s earlier care? Start with released synthetic patient records, fit a tokenizer, train a small transformer from random weights, and measure what it learned on patients it never saw.</p>
+        <p>Fit a tokenizer on synthetic patient records, train a small transformer from random weights, and score its predictions on patients held out of training.</p>
       </header>
       <div class="reading-layout">
         <nav class="reading-index" aria-label="Tutorial steps">
@@ -57,7 +57,7 @@
         <div class="reading-body cpu-guide">
           <section id="records">
             <h2>Get the records</h2>
-            <p>This CPU walkthrough uses eight patients from each of the training, tuning, and held-out splits. It starts with the v0.0.0 aligned event records in Medical Event Data Standard (MEDS) format. The download is about 566 MB. The tokenizer and checkpoint you will produce are your own.</p>
+            <p>Download the v0.0.0 event records in Medical Event Data Standard (MEDS) format, about 566 MB. The CPU walkthrough uses eight patients from each of the training, tuning and held-out splits.</p>
             <p>Use a Bash-compatible terminal in <a href="./quickstart.html#setup">ai-research-env</a>. Its portable environment includes the dependencies for all the steps below. If you already cloned SEEK, open that checkout and skip the clone and <code>cd</code> commands. Keep the same shell for the whole walkthrough.</p>
             <figure class="code-sample"><figcaption>Terminal</figcaption>
               <pre tabindex="0"><code>conda activate ai-research-env

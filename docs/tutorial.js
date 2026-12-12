@@ -184,7 +184,7 @@ function updateMap() {
   trajectoryMap.update({
     caseId: patient.id,
     guided: byId('advanced-pane').hidden,
-    horizontalAxis: byId('map-axis').value,
+    horizontalAxis: byId('map-axis').querySelector('input:checked').value,
     prompt: patient.prompt,
     vocabulary: release.vocabulary,
     paths: paths(),
@@ -385,10 +385,14 @@ function showNextTokenProbabilities() {
   }));
 }
 
+function linkGeneratorTo(caseId) {
+  byId('stepwise-link').search = new URLSearchParams({case: caseId});
+}
+
 function showPatient(id) {
   patient = release.cases.find(item => item.id === id);
   byId('case-description').textContent = patient.description;
-  byId('stepwise-link').href = './lab/generate.html?case=' + encodeURIComponent(patient.id);
+  linkGeneratorTo(patient.id);
   showNextTokenProbabilities();
   byId('prompt-length').textContent = `${patient.prompt.length} tokens`;
   const history = decodeEvents(patient.prompt, release.vocabulary);
@@ -428,7 +432,7 @@ function togglePlayback() {
 function setBusy(busy) {
   for (const id of ['seed', 'length', 'generate']) byId(id).disabled = busy;
   byId('cancel').hidden = !busy;
-  byId('generate').textContent = busy ? 'Generating trajectory…' : 'Generate a new trajectory';
+  byId('generate').textContent = busy ? 'Sampling trajectory…' : 'Sample automatically';
   byId('download-note').textContent = weightsReady ? 'Checkpoint loaded in this browser tab.' : 'First run downloads about 26.4 MB of model weights.';
   if (!busy) byId('load-progress').hidden = true;
 }
@@ -577,6 +581,8 @@ function setMode(advanced) {
 
 async function boot() {
   const state = byId('boot-state');
+  const params = new URLSearchParams(window.location.search);
+  if (params.has('case')) linkGeneratorTo(params.get('case'));
   try {
     async function jsonAsset(file) {
       const response = await fetch(new URL('./lab/' + file, import.meta.url));
@@ -597,7 +603,6 @@ async function boot() {
       onSelectPath: chooseMapPath, onVisibilityChange: setVisibility, lookup,
     });
     fillSelect(byId('patient'), release.cases.map(c => ({ value: c.id, label: c.title })));
-    const params = new URLSearchParams(window.location.search);
     const startCase = release.cases.find(example => example.id === params.get('case'))
       || release.cases.find(example => example.id === 'three-visits') || release.cases[0];
     byId('patient').value = startCase.id;

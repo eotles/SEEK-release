@@ -5,6 +5,7 @@ import {access, readFile} from 'node:fs/promises';
 import {basename, join} from 'node:path';
 import {fileURLToPath} from 'node:url';
 import {parseArgs} from 'node:util';
+import {tokenFamily} from '../../docs/lab/forecast-matrix.js';
 import {prepareForecasts} from '../../docs/lab/forecast-analytics.js';
 import {loadForecastTokens} from '../../docs/lab/forecast-tokens.js';
 
@@ -15,6 +16,7 @@ const directory = values['trace-dir'] ?? fileURLToPath(new URL('forecast-tokens/
 globalThis.fetch = async url => ({ok: true, json: () => readJson(join(directory, basename(fileURLToPath(url))))});
 const raw = await readJson(new URL('forecast-samples.json', lab));
 const {vocabulary} = await readJson(new URL('cases.json', lab));
+for (const {category} of vocabulary) assert.ok(tokenFamily(category), 'Missing matrix color for ' + category);
 const {classify} = prepareForecasts(raw);
 const day = 86400;
 const maxDay = Math.max(...raw.horizons);
@@ -83,12 +85,13 @@ function outcomesFor(tokens, stamps) {
 
 let paths = 0, tokenCount = 0, eventCount = 0;
 for (const patient of raw.patients) {
-  if (patient.id === 'ED-04' && !values.strict) {
+  // An alternate trace directory may contain only a subset of the cohort.
+  if (values['trace-dir'] && !values.strict) {
     try {
       await access(join(directory, patient.id + '.json'));
     } catch (error) {
       if (error.code !== 'ENOENT') throw error;
-      console.log('ED-04 uses the archived summary. No precomputed token file was supplied.');
+      console.log(patient.id + ' has no trace in the supplied directory.');
       continue;
     }
   }

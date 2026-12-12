@@ -65,19 +65,13 @@
               An open lab for <em>medical event foundation models.</em>
             </h1>
             <p class="hero-deck">
-              A medical event foundation model (MEFM) learns from the sequence of visits, tests, and treatments
-              in patients’ records. Given one person’s history, it can generate many possible futures.
-              How many of those futures include a return to the emergency department within a month?
-              Across a group of patients, how many visits might a clinic expect?
-            </p>
-            <p class="hero-deck">
-              Real medical histories are sensitive. SEEK uses simulated patients so researchers can share
-              the records, trained models, and code together. Anyone can repeat an experiment or test a
-              different method on the same cases.
+              A medical event foundation model learns from visits, tests and treatments in patients’ records
+              to generate possible futures. SEEK shares simulated records, trained models and code so anyone
+              can study those futures without access to private medical records.
             </p>
           </div>
           <nav class="home-paths" aria-label="Explore SEEK">
-            <a href="./overview.html"><strong>Learn how MEFMs work</strong><span>Follow one patient from a sore throat visit to a forecast.</span></a>
+            <a href="./overview.html"><strong>Learn how MEFMs work</strong><span>Follow a sore-throat visit from the record to a forecast.</span></a>
             <a href="./contribute.html"><strong>Work with SEEK</strong><span>Run a model on your computer, train your own, or test a forecasting method.</span></a>
           </nav>
           <figure class="lab-figure">
@@ -104,8 +98,7 @@
               alt="One line marks the observed history. At the last observed event, three colored paths branch into possible continuations."
             />
             <figcaption>
-              The last dot in the observed history marks the end of a visit. Each branch starts
-              there and follows a different sequence of possible events.
+              All three paths start with the same history at the end of a visit.
             </figcaption>
           </figure>
         </div>
@@ -115,11 +108,11 @@
         <ul class="guide-list">
           <li><a href="./tutorial.html?case=three-visits#trajectory-map">
             <svg viewBox="0 0 56 48" aria-hidden="true"><path d="M5 24h13c9 0 12-14 22-14h10M18 24h32M18 24c9 0 12 14 22 14h10"/><g><circle cx="18" cy="24" r="3"/><circle cx="43" cy="10" r="3"/><circle cx="43" cy="38" r="3"/></g></svg>
-            <span><strong>Follow one patient</strong><small>Open the trajectory lab to see what happens after the sore throat visit. Compare a sampled future with the original record.</small></span>
+            <span><strong>Follow one patient</strong><small>Compare a sampled future after the sore-throat visit with the original record.</small></span>
           </a></li>
-          <li><a href="./experiments.html#population">
+          <li><a href="./population.html">
             <svg viewBox="0 0 56 48" aria-hidden="true"><path d="M5 39h46M9 37V28h5v9m5 0V16h5v21m5 0V8h5v29m5 0V22h5v15"/></svg>
-            <span><strong>Forecast visits for a group</strong><small>Explore how many visits 32 synthetic patients might make after leaving the emergency department.</small></span>
+            <span><strong>Forecast visits for a group</strong><small>How many visits might 32 patients make after emergency discharge?</small></span>
           </a></li>
           <li><a href="./model.html">
             <svg viewBox="0 0 56 48" aria-hidden="true"><path d="M8 14l20-8 20 8-20 8zM8 23l20 8 20-8M8 32l20 8 20-8"/></svg>

@@ -38,7 +38,7 @@
     <main id="main" class="reading-page wrap">
       <header class="reading-hero">
         <h1>About this project</h1>
-        <p>The Synthetic EHR Event Kit (SEEK) is an open research project for studying how medical event foundation models learn from sequences of patient care. It shares synthetic patient histories, a fitted tokenizer, model weights, code and benchmarks so independent teams can repeat and extend experiments.</p>
+        <p>The Synthetic EHR Event Kit (SEEK) gives researchers a shared set of simulated patient records for studying how medical event foundation models forecast future care.</p>
       </header>
       <div class="reading-layout">
         <nav class="reading-index" aria-label="On this page">
@@ -51,7 +51,7 @@
         <div class="reading-body">
           <section id="study">
             <h2>The first SEEK study</h2>
-            <p>How does a forecast change when a model grows, sees the training records more than once, or samples more futures per patient? The v0.0.0 study compared seven checkpoints on a common synthetic cohort. It varied model size, training exposure and the number of sampled futures, then checked the forecasts against held-out outcomes.</p>
+            <p>The v0.0.0 study compared seven checkpoints on the same synthetic cohort. How did forecast accuracy change with model size, the number of training passes, or the number of futures sampled per patient? Each comparison used outcomes from patients held out of training.</p>
             <p>Researchers can use the same records and benchmarks to study a different way to encode events, train a model or sample a future. The code and evaluation protocol can then be taken to a health system to test which findings carry over to its patients.</p>
             <p><a href="https://github.com/eotles/SEEK-release/blob/be8568eec25955a95c06384465218880280324ad/manuscript/v0.0.0/SEEK-manuscript.pdf">Study manuscript</a> · <a href="https://github.com/eotles/SEEK-release/blob/4f029b199c9fee1426a1f12407962459010ea429/manuscript/v0.0.0/SEEK-supplement.pdf">Supplement</a> · <a href="./experiments.html#benchmark">Benchmark results</a></p>
           </section>
@@ -68,10 +68,9 @@
           </section>
           <section id="contribute">
             <h2>Share your work</h2>
-            <p>If this is your first contribution, start with the <a href="./quickstart.html#quickstart">CPU quickstart</a> to check your setup. The <a href="./quickstart.html#tutorial">patient tutorial</a> gives you a case and two reproducible futures for testing a change of your own.</p>
-            <p>Use a GitHub issue to report a reproducible problem or propose an experiment. For a problem report, include the release version, the command or page you used, what happened, and what you expected. For an experiment, name the comparison and the result another researcher could check.</p>
-            <p>A pull request is a place to share a code change, test, example, or documentation correction. Describe what you changed and how you checked it. A small synthetic example can make a clinical event or tokenizer edge case easier to review.</p>
-            <p><a href="https://github.com/eotles/SEEK-release/issues">GitHub issues</a> · <a href="https://github.com/eotles/SEEK-release/pulls">Pull requests</a></p>
+            <p>For a first experiment, the <a href="./quickstart.html#tutorial">CPU patient tutorial</a> gives you a case and two reproducible futures.</p>
+            <p><a href="https://github.com/eotles/SEEK-release/issues">Open a GitHub issue</a> to report a problem or propose an experiment. Include the release version, the command or page, and the expected and actual result. For an experiment, describe the comparison and how someone could check it.</p>
+            <p><a href="https://github.com/eotles/SEEK-release/pulls">Submit a pull request</a> for a change to code, tests, examples or documentation. Include how you checked it, using a small synthetic example where possible.</p>
           </section>
           <section id="credits">
             <h2 id="contributors">People behind SEEK</h2>

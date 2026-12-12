@@ -530,12 +530,13 @@ export function createTrajectoryMap(host, { onSelectPath, onVisibilityChange, ge
     <div class="traj-legend" role="group" aria-labelledby="${id}-paths"></div>
     <div class="traj-plot"></div>
     <div class="traj-axis-row">
-      <label class="traj-axis-control">Horizontal axis
-        <select id="map-axis" aria-describedby="${id}-axis-note">
-          <option value="token">Token position</option>
-          <option value="time">Estimated elapsed time</option>
-        </select>
-      </label>
+      <fieldset id="map-axis" class="traj-axis-control" aria-describedby="${id}-axis-note">
+        <legend>Horizontal axis</legend>
+        <div class="traj-axis-options">
+          <label><input type="radio" name="${id}-axis" value="token" checked><span>Token position</span></label>
+          <label><input type="radio" name="${id}-axis" value="time"><span>Estimated elapsed time</span></label>
+        </div>
+      </fieldset>
       <p class="traj-caption" id="${id}-axis-note"></p>
     </div>
     <p class="traj-guided-history" hidden></p>

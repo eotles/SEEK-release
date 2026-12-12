@@ -51,6 +51,10 @@
             What might happen after a visit? Follow one synthetic patient’s record into a possible future sampled by SEEK-T.
           </p>
         </div>
+        <a class="lab-stepwise-link" id="stepwise-link" href="./lab/generate.html?case=three-visits">
+          <strong>Step-by-step trajectory generator</strong>
+          <span>Choose each next token for this patient.</span>
+        </a>
       </section>
       <noscript
         ><p class="lab-notice">
@@ -247,12 +251,12 @@
           </div>
           <section class="lab-generator" aria-labelledby="generator-heading">
             <div class="lab-generator-copy">
-              <h2 id="generator-heading">Generate another trajectory</h2>
-              <p>Start again from the same patient history. SEEK-T can sample the whole sequence, or you can <a id="stepwise-link" href="./lab/generate.html?case=three-visits">choose the next token yourself</a>.</p>
+              <h2 id="generator-heading">Sample a new trajectory</h2>
+              <p>SEEK-T starts from this patient’s recorded history, chooses the next tokens automatically, and adds the sampled path to the map above.</p>
             </div>
             <form class="lab-form" id="generate-form">
               <div class="lab-action-row">
-                <button class="lab-primary" id="generate" type="submit">Generate a new trajectory</button>
+                <button class="lab-primary" id="generate" type="submit">Sample automatically</button>
                 <button type="button" id="cancel" class="lab-cancel" hidden>Stop</button>
               </div>
               <p class="lab-note" id="download-note">First run downloads about 26.4 MB of model weights.</p>
@@ -272,8 +276,8 @@
         <section class="lab-forecast-link" aria-labelledby="lab-forecast-heading">
           <h2 id="lab-forecast-heading">Turn paths into forecasts</h2>
           <p>Look for a return visit in each path. The forecast experiments repeat this exercise with 32 futures for each of 32 other synthetic patients, all starting at emergency department discharge.</p>
-          <div><a href="./experiments.html?patient=ED-08">How often does one patient return?</a>
-          <a href="./experiments.html#population">How many visits might the whole group generate?</a></div>
+          <div><a href="./experiments.html">How often does one patient return?</a>
+          <a href="./population.html">How many visits might the whole group generate?</a></div>
         </section>
       </div>
       <details class="lab-background" id="reading-heading">

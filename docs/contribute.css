@@ -1,14 +1,13 @@
-.reading-body .tutorial-choices, .reading-body .release-materials {
+.reading-body .tutorial-choices {
   margin: 0;
   padding: 0;
   border: 0;
   background: none;
 }
-.tutorial-choices dt, .release-materials dt {
+.tutorial-choices dt {
   padding-top: 1rem;
   border-top: 1px solid var(--rule);
   color: var(--ink);
 }
 .tutorial-choices dt a { display: inline-block; padding-block: .15rem; }
-.release-materials dd span { display: block; margin-top: .35rem; }
 [data-moved-section]:not(:target) { display: none; }

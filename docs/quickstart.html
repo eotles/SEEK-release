@@ -40,7 +40,7 @@
       <header class="reading-hero">
         <a href="./contribute.html" class="guide-parent">Work with SEEK</a>
         <h1>Run SEEK on a CPU</h1>
-        <p>Use the quickstart to check that SEEK-T runs on your computer. The patient tutorial uses the same setup to explore how different futures can follow the same three visits.</p>
+        <p>Check your installation with an eight-token run. Then use the same model to sample two futures after a synthetic patient’s sore-throat visit.</p>
       </header>
       <div class="reading-layout">
         <nav class="reading-index" aria-label="On this page">
@@ -172,7 +172,7 @@ Seed 44: ['WELLNESS', 'WELLNESS', 'WELLNESS', 'AMBULATORY']
 Observed: ['WELLNESS', 'AMBULATORY', 'WELLNESS', 'WELLNESS', 'EMERGENCY']</samp></pre>
             </figure>
             <p>Both draws reproduce the next visit type. Each then generates another wellness visit, while the next recorded visit was ambulatory. A fixed number of tokens can span a different amount of time in each path.</p>
-            <p>To ask how often an event occurs within a time window, the <a href="./experiments.html#patient">forecast experiment</a> uses many futures and compares them with held-out outcomes. To fit a tokenizer, train a small model and inspect its results, try the <a href="./train.html">training pipeline tutorial</a>.</p>
+            <p>The <a href="./experiments.html">patient forecast</a> uses 32 futures per held-out patient to estimate how often a visit occurs within a chosen time window.</p>
           </section>
         </div>
       </div>

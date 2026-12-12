@@ -4,13 +4,13 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <meta name="theme-color" content="#faf9f5">
-  <meta name="description" content="Use the same SEEK-T trajectories to explore demand for visits across a cohort and estimate several outcomes for one synthetic patient.">
-  <title>Forecast experiments · SEEK</title>
+  <meta name="description" content="After an emergency visit, how often might this patient return or need hospital care? Choose a patient and a time window to compare 32 possible futures with their recorded outcome.">
+  <title>Patient outcomes · SEEK</title>
   <link rel="icon" href="./assets/seek-mark.svg" type="image/svg+xml">
   <link rel="stylesheet" href="./site.css">
   <link rel="stylesheet" href="./experiments.css">
-  <link rel="stylesheet" href="./population.css">
   <link rel="stylesheet" href="./multitask.css">
+  <script src="./moved-section.js" defer></script>
   <script type="module" src="./experiments.js"></script>
   <script src="./navigation.js" defer></script>
   </head>
@@ -37,27 +37,25 @@
     <a class="repo-link" href="https://github.com/eotles/SEEK-release">GitHub</a>
   </div></header>
   <main id="main" class="wrap forecast-main">
-    <div class="forecast-heading">
-      <div>
-        <h1>Forecast experiments<span>.</span></h1>
-        <p>Start with 32 possible futures for each patient leaving the emergency department. For one patient, count how many futures include a return visit. Across patients, add up the visits to see how much work a service might expect.</p>
-      </div>
-      <div class="forecast-facts"><strong id="forecast-sample-count">1,024</strong><span>sampled trajectories</span><small id="forecast-cohort-count">32 held-out synthetic patients × 32 futures</small></div>
-    </div>
-    <nav class="forecast-switch" aria-label="Choose a forecast experiment">
-      <a href="#population" data-panel="population">Population workload</a>
-      <a href="#patient" data-panel="patient">Patient outcomes</a>
+    <header class="forecast-heading">
+      <h1>Patient outcomes<span>.</span></h1>
+      <p>After an emergency visit, how often might this patient return or need hospital care? Choose a patient and a time window to compare 32 possible futures with their recorded outcome.</p>
+    </header>
+    <nav class="forecast-switch" aria-label="Forecast experiments">
+      <a href="./experiments.html" aria-current="page">Patient outcomes</a>
+      <a href="./population.html" data-forecast-crosslink>Population workload</a>
     </nav>
-    <noscript><p>Enable JavaScript to choose a patient, encounter type, and follow-up window. The <a href="#methods">experiment methods and sources</a> are available below.</p></noscript>
-    <p id="forecast-status" role="status">Loading the sampled futures…</p>
-    <section id="population" class="forecast-panel" aria-label="Population workload"></section>
-    <section id="patient" class="forecast-panel" aria-label="Patient outcomes" hidden></section>
+    <p id="forecast-status" role="status" hidden></p>
+    <p id="population" data-moved-section><a href="./population.html">Open the population workload forecast</a>.</p>
+    <section id="patient" class="forecast-panel" data-forecast-view aria-label="Patient outcomes">
+      <p>For example, Patient 08 has a clinic visit within 30 days in 5 of 26 futures with a known outcome (19%). The other six futures end early. Enable JavaScript to change the patient or window, or read the <a href="#methods">forecast methods</a>.</p>
+    </section>
     <section id="benchmark" class="benchmark-block" aria-labelledby="benchmark-title">
       <div class="benchmark-heading">
-        <div><p class="forecast-kicker">Held-out benchmark</p><h2 id="benchmark-title">How does SEEK-T compare with a task-specific model?</h2></div>
+        <div><h2 id="benchmark-title">How does SEEK-T compare with a task-specific model?</h2></div>
         <p>In the release study, each XGBoost model was trained for a particular outcome and horizon. The same SEEK-T checkpoint answered all of the questions below. Compare their results on the same held-out synthetic cases for each task.</p>
       </div>
-      <p id="benchmark-status" role="status">Loading published comparisons…</p>
+      <p id="benchmark-status" role="status" hidden></p>
       <div id="benchmark-view" hidden>
         <div class="benchmark-filters">
           <label>Prediction window<select id="benchmark-window"></select></label>
@@ -67,14 +65,15 @@
         <div class="benchmark-scroll" tabindex="0" role="region" aria-label="Scrollable comparison table">
           <table><caption id="benchmark-caption"></caption><thead><tr><th scope="col">Prediction task</th><th scope="col">Cases</th><th scope="col">SEEK-T</th><th scope="col">XGBoost</th><th scope="col">Difference <small>(95% CI)</small></th></tr></thead><tbody id="benchmark-rows"></tbody></table>
         </div>
-        <p class="benchmark-foot">Difference is SEEK-T minus XGBoost. Intervals come from paired bootstrap resampling. <a href="./project.html#study">Read the study</a> · <a href="https://huggingface.co/datasets/eotles/SEEK-figure-results/blob/f15a003f47eba1876dea7c1d9d8aa6e159541eae/figure-09-paired-comparisons.csv">Published comparison data</a></p>
       </div>
+      <p class="benchmark-foot">Difference is SEEK-T minus XGBoost. Intervals come from paired bootstrap resampling. <a href="./project.html#study">Read the study</a> · <a href="https://huggingface.co/datasets/eotles/SEEK-figure-results/blob/f15a003f47eba1876dea7c1d9d8aa6e159541eae/figure-09-paired-comparisons.csv">Published comparison data</a></p>
     </section>
     <section id="methods" class="forecast-methods">
-      <h2>Where the futures come from</h2>
+      <h2>How patient outcomes are estimated</h2>
       <div>
-        <p>The interactive experiments use the first 32 patients from the release’s held-out emergency discharge panel. For each patient, SEEK-T receives up to the last 1,024 tokens through discharge and samples 32 independent continuations. Observed events come from the subsequent synthetic records. The workload experiment aligns discharges to day zero and counts follow-up visits over a common window. A service can change its planning threshold to see how often those visits would exceed the slots available.</p>
-        <p>The tokenizer stores elapsed time in intervals. Generated event times use the release’s representative duration for each interval. Sampling stops at 90 model days, a terminal token, or 512 new tokens. Death closes a patient’s record. A path that otherwise stops early has incomplete follow-up. Each experiment shows which paths contribute to its estimate.</p>
+        <p>These are the first 32 patients from the release’s held-out emergency discharge panel. SEEK-T reads up to 1,024 tokens of history through discharge and samples 32 futures per patient. Each future can answer several questions. The observed outcomes come from that patient’s subsequent synthetic record.</p>
+        <p>For each outcome, count the futures containing the event within the chosen window and divide by the futures with a known answer. An event counts as soon as it happens. A future that ends early without the event can leave the answer unknown. The displayed range assigns unresolved futures first to absence, then to presence.</p>
+        <p>Each time-gap token represents an interval. The forecast assigns that interval its representative duration. Sampling stops at 90 model days, a terminal token, or 512 new tokens. Death closes the record. The <a href="./population.html#methods" data-forecast-crosslink>population workload calculation</a> uses the same futures to count visits across patients.</p>
         <p class="forecast-links"><a id="cohort-source" href="https://huggingface.co/datasets/eotles/SEEK-benchmark/tree/c35602bae8b157ebc80a72067b80d502ff0927be">Held-out cases</a><a href="https://huggingface.co/eotles/SEEK-T/tree/d5e67b579b183d9dfe422e2ab265de6890014d84">SEEK-T checkpoint</a><a href="./lab/forecast-samples.json" download>Download sampled events</a><a href="https://github.com/eotles/SEEK-release/blob/main/docs/project-page.md#forecast-experiments">Reproduce the forecast experiments</a></p>
       </div>
     </section>

@@ -1,4 +1,5 @@
 import { patientProfiles } from './patient-profiles.js';
+import {saveForecastSelection, selectedHorizon} from './forecast-location.js';
 import { mountForecastHeatmap } from './forecast-heatmap.js';
 
 // Per-patient estimates use the same saved trajectories for every task.
@@ -51,9 +52,9 @@ function percent(numerator, denominator) {
 
 function helpBlock(tasks) {
   const details = el('details');
-  details.append(el('summary', 'Patient histories, outcome definitions and denominators'));
-  details.append(el('p', 'Age is calculated from the synthetic birth and discharge dates. Visit descriptions use records linked to that ED encounter through discharge. Earlier conditions come from entries dated before the encounter began. SEEK-T received up to 1,024 recent tokens from the patient’s history.'));
-  details.append(el('p', 'Each outcome is counted once per trajectory. A visit, an A1c measurement, and a diagnosis can all occur in the same future. The study uses event order and elapsed-time tokens to estimate when a generated event occurs.'));
+  details.append(el('summary', 'Patient histories and outcome definitions'));
+  details.append(el('p', 'Age is calculated from the synthetic birth and discharge dates. Visit descriptions use records linked to that ED encounter through discharge. Earlier conditions come from entries dated before the encounter began.'));
+  details.append(el('p', 'One future can contain a visit, an A1c measurement and a diagnosis. Each contributes once to its own outcome estimate, even if it occurs several times in that future.'));
   const defs = el('ul', null, 'mt-definitions');
   for (const task of tasks) {
     const li = el('li');
@@ -61,29 +62,28 @@ function helpBlock(tasks) {
     defs.append(li);
   }
   details.append(defs);
-  details.append(el('p', 'The estimate is the number of draws with the event divided by the number with a known outcome. An early event counts even if the path ends before the horizon. A path with insufficient follow-up and no event contributes to the unresolved count. The possible range assigns every unresolved draw first to absence, then to presence.'));
   return details;
 }
 
 export function mountMultitask(host, data, initialPatientId) {
   const { patients, horizons, tasks, classify } = data;
   const section = el('section', null, 'mt-workbench');
-  section.setAttribute('aria-labelledby', 'mt-title');
-  const intro = el('div', null, 'mt-intro');
-  const heading = el('h2', 'One patient, several outcomes');
-  heading.id = 'mt-title';
-  const introText = 'Choose a synthetic patient after an emergency visit. A single set of SEEK-T continuations answers every question below. Compare the estimates with what happened in that patient’s record.';
-  intro.append(heading, el('p', introText));
-  section.append(intro);
+  section.setAttribute('aria-label', 'Forecast for a synthetic patient');
   if (!patients.length || !horizons.length || !tasks.length) {
     section.append(el('p', 'No patient trajectories are available for this release.'));
     host.replaceChildren(section);
     return;
   }
 
-  let patient = patients.find(p => p.id === initialPatientId) ?? patients[0];
+  const example = patients.find(p => p.id === 'ED-08') ?? patients[0];
+  function selectedPatient(query) {
+    const id = query.get('patient') ?? initialPatientId;
+    return patients.find(p => p.id === id) ?? example;
+  }
+  const query = new URLSearchParams(window.location.search);
+  let patient = selectedPatient(query);
   let localSource = null;
-  let horizon = horizons.includes(30) ? 30 : horizons[0];
+  let horizon = selectedHorizon(horizons, query);
 
   const controls = el('div', null, 'mt-control-bar');
   function profileAge(profile) {
@@ -111,7 +111,7 @@ export function mountMultitask(host, data, initialPatientId) {
   panel.append(table);
   const countsNote = el('p', '', 'mt-counts-note');
   const estimates = el('section', '', 'mt-estimates');
-  const estimateHeading = el('h3');
+  const estimateHeading = el('h2');
   estimates.append(estimateHeading, panel, countsNote);
 
   const heatmapHost = el('div');
@@ -139,7 +139,7 @@ export function mountMultitask(host, data, initialPatientId) {
     const profile = patientProfiles[patient.sourceCaseId];
     caseNote.replaceChildren();
     if (profile) {
-      caseNote.append(el('h3', profile.title, 'mt-profile-title'),
+      caseNote.append(el('h2', profile.title, 'mt-profile-title'),
         el('p', profileAge(profile) + ' at discharge · ' + profile.month, 'mt-profile-meta'),
         el('p', profile.summary, 'mt-profile-story'));
     }
@@ -198,10 +198,23 @@ export function mountMultitask(host, data, initialPatientId) {
   patientControl.select.addEventListener('change', () => {
     patient = patients.find(p => String(p.id) === patientControl.select.value);
     localSource = null;
+    saveForecastSelection({patient:patient.id, horizon});
     renderSummary(true);
   });
   horizonControl.select.addEventListener('change', () => {
     horizon = Number(horizonControl.select.value);
+    saveForecastSelection({patient:patient.id, horizon});
+    renderSummary(true);
+  });
+  window.addEventListener('popstate', () => {
+    const query = new URLSearchParams(window.location.search);
+    const next = selectedPatient(query), days = selectedHorizon(horizons, query);
+    if (patient === next && horizon === days) return;
+    if (patient !== next) localSource = null;
+    patient = next;
+    horizon = days;
+    patientControl.select.value = patient.id;
+    horizonControl.select.value = String(horizon);
     renderSummary(true);
   });
   renderSummary();

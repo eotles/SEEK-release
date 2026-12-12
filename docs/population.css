@@ -5,17 +5,6 @@
   --pop-rule: #cdd7d1;
   color: var(--pop-ink);
 }
-.pop-header h2 {
-  max-width: 24ch;
-  margin: 0;
-  font: 400 clamp(2.1rem, 4.5vw, 3.5rem)/1.03 var(--serif, Georgia, serif);
-  letter-spacing: -.045em;
-}
-.pop-header p {
-  max-width: 73ch;
-  margin: .8rem 0 1.5rem;
-  color: var(--muted);
-}
 .pop-controls {
   display: grid;
   grid-template-columns: minmax(11rem, 1.35fr) minmax(10rem, 1fr);
@@ -90,7 +79,7 @@
   padding: clamp(.9rem, 2.2vw, 1.5rem);
 }
 .pop-figure figcaption,
-.pop-summary h3 {
+.pop-summary h2 {
   font: 650 1rem/1.35 var(--sans,Arial,sans-serif);
   margin: 0;
   letter-spacing: -.015em;
@@ -127,7 +116,7 @@
   border-left: 1px solid var(--pop-rule);
   min-width: 0;
 }
-.pop-summary h3 { color: #2c4943; }
+.pop-summary h2 { color: #2c4943; }
 .pop-headline {
   margin: .65rem 0 1.1rem;
   color: #15483e;

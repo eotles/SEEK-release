@@ -11,6 +11,7 @@
   <link rel="stylesheet" href="./overview.css">
   <script type="module" src="./overview.js"></script>
   <script src="./navigation.js" defer></script>
+  <script src="./moved-section.js" defer></script>
 </head>
 <body>
   <a class="skip-link" href="#main">Skip to content</a>
@@ -94,7 +95,6 @@
             <h2>Will this patient have a checkup within six months?</h2>
             <p>Return to the end of the sore throat visit and sample again. A second future puts the checkup just one to three months away. A third puts it about 18 months away. Only one of the three meets the six-month cutoff.</p>
             <p>Researchers can draw many more futures and count those that answer the question. The same futures might also tell us whether the patient is admitted. In the original synthetic record, the checkup happened one to three months later.</p>
-            <a href="./tutorial.html?case=three-visits#trajectory-map">Follow this patient in the trajectory lab</a>
           </div>
           <figure class="mefm-figure"><figcaption>Three futures from one visit</figcaption><div class="diagram-fallback" aria-hidden="true"><span><svg viewBox="0 0 32 32"><use href="./assets/mefm-symbols.svg#throat"/></svg>Visit ends</span><span><svg viewBox="0 0 32 32"><use href="./assets/mefm-symbols.svg#clinic"/></svg>A · 12 mo</span><span><svg viewBox="0 0 32 32"><use href="./assets/mefm-symbols.svg#clinic"/></svg>B · 1–3 mo</span><span><svg viewBox="0 0 32 32"><use href="./assets/mefm-symbols.svg#clinic"/></svg>C · 18 mo</span></div><p>The next checkup falls about 12 months later in Sample A, one to three months later in Sample B, and about 18 months later in Sample C. Only Sample B has a checkup within six months.</p></figure>
         </section>
@@ -104,7 +104,7 @@
             <h2>How many visits might a group of patients make?</h2>
             <p>Now consider a separate group of 32 synthetic patients leaving the emergency department. Choose a possible future covering 30 days for each person and add up their visits. Repeating this gives a distribution of possible workloads.</p>
             <p>The median forecast is 28 visits. The original records contain 24. Each patient’s 30 days start at discharge. Planning for a particular calendar week would also require discharge dates and expected arrivals.</p>
-            <a href="./experiments.html#population">Explore the population forecast</a>
+            <a href="./population.html">Explore the population forecast</a>
           </div>
           <figure class="mefm-figure"><figcaption>Visits following 32 discharges</figcaption><div class="diagram-fallback" aria-hidden="true"><span><svg viewBox="0 0 32 32"><use href="./assets/mefm-symbols.svg#person"/></svg>32 histories</span><span><svg viewBox="0 0 32 32"><use href="./assets/mefm-symbols.svg#model"/></svg>Sample futures</span><span><svg viewBox="0 0 32 32"><use href="./assets/mefm-symbols.svg#clinic"/></svg>Count visits</span></div><p>The probabilities for fewer than 20, 20–24, 25–29, 30–34, 35–39, and 40 or more visits are 3%, 23%, 34%, 18%, 8%, and 14%, respectively.</p></figure>
         </section>
@@ -124,7 +124,7 @@
         <section class="mefm-chapter" id="open-lab">
           <div class="mefm-copy">
             <h2>With SEEK, another team can rerun the experiment.</h2>
-            <p>SEEK starts with fictional patients created by Synthea. It shares their aligned records, the fitted tokenizer, training code, model weights, sampling code, benchmark cases and results. An independent team can run the same experiment or change how part of it works.</p>
+            <p>SEEK starts with fictional patients created by Synthea. Its release includes the aligned records, fitted tokenizer, model weights, training and sampling code, benchmark cases and results.</p>
             <p>For example, generate eight futures per patient, then repeat with 32. Does drawing more futures improve the forecast? Keeping the patients, weights and test outcomes fixed makes that comparison possible. A team can take the method back to its own clinical records to see whether the finding carries over.</p>
             <a href="./project.html#study">Read the SEEK study</a>
           </div>
@@ -138,15 +138,24 @@
       <div class="mefm-sticky" aria-hidden="true"></div>
     </div>
 
-    <div class="mefm-end">
-      <a class="mefm-next" href="./quickstart.html#tutorial">Run the patient example on your computer</a>
-      <nav aria-label="Related frequently asked questions" class="mefm-notes">
-        <span>More in the FAQ</span>
-        <a href="./faq.html#forecast-validation" id="evidence">Testing a forecast</a>
-        <a href="./faq.html#incomplete-futures">Incomplete futures</a>
-        <a href="./faq.html#related-research">Related research</a>
-      </nav>
-    </div>
+    <nav class="mefm-destinations" aria-label="Continue exploring SEEK">
+      <a href="./tutorial.html?case=three-visits" aria-labelledby="next-lab" aria-describedby="next-lab-description">
+        <svg viewBox="0 0 32 32" aria-hidden="true"><use href="./assets/mefm-symbols.svg#branches"/></svg>
+        <strong id="next-lab">Trajectory lab</strong>
+        <span id="next-lab-description">Return to the sore throat visit and generate a new future for the same patient.</span>
+      </a>
+      <a href="./experiments.html" aria-labelledby="next-forecasts" aria-describedby="next-forecasts-description">
+        <svg viewBox="0 0 32 32" aria-hidden="true"><use href="./assets/mefm-symbols.svg#benchmark"/></svg>
+        <strong id="next-forecasts">Forecasts</strong>
+        <span id="next-forecasts-description">Estimate a patient’s chance of returning for care or count visits across a group.</span>
+      </a>
+      <a href="./contribute.html" aria-labelledby="next-work" aria-describedby="next-work-description">
+        <svg viewBox="0 0 32 32" aria-hidden="true"><use href="./assets/mefm-symbols.svg#model"/></svg>
+        <strong id="next-work">Work with SEEK</strong>
+        <span id="next-work-description">Run SEEK-T on your computer, train a model, or test a forecasting method.</span>
+      </a>
+    </nav>
+    <p id="evidence" data-moved-section><a href="./faq.html#forecast-validation">Read how SEEK forecasts are evaluated</a></p>
   </main>
   <footer class="site-footer"><div class="wrap">
         <span>SEEK · Synthetic EHR Event Kit</span>

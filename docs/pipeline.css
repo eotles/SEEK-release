@@ -166,13 +166,9 @@
 .pipe-summary h2 { margin: 0 0 .65rem; }
 .pipe-summary .pipe-overline { margin: 0 0 .6rem; }
 .pipe-summary > .wrap > p:not(.pipe-overline) { color: #405a4e; margin: 0; }
-.inventory { list-style: none; margin: 1.65rem 0; padding: 0; }
-.inventory li { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: .7rem clamp(1rem, 5vw, 4rem); align-items: center; padding: 1rem 0; border-top: 1px solid #bed0c0; }
-.inventory li:last-child { border-bottom: 1px solid #bed0c0; }
-.inventory h3 { font: 400 clamp(1.4rem, 2.1vw, 1.95rem)/1.2 var(--serif); margin: 0 0 .18rem; }
-.inventory p { color: #476057; font-size: .95rem; margin: 0; }
-.inventory .chapter-links { margin: 0; }
-.pipe-command { font-weight: 600; }
+.pipe-source { max-width: 44rem; margin-top: 1rem; }
+.pipe-source summary { width: fit-content; cursor: pointer; font-weight: 600; }
+.pipe-source li + li { margin-top: .4rem; }
 
 @media (min-width: 61rem) and (min-height: 34rem) and (prefers-reduced-motion: no-preference) {
   .chapter-copy { transform: translateX(calc(var(--side) * var(--approach, 0px))); }
@@ -204,7 +200,6 @@
   .chapter-copy h2 { max-width: 22ch; }
   .chapter-visual { margin-top: 1.3rem; }
   .stage-figure { max-width: 35rem; }
-  .inventory li { grid-template-columns: 1fr; gap: .6rem; }
 }
 @media (max-width: 25rem) {
   .flow-schematic a { font-size: .74rem; }

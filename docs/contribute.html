@@ -61,25 +61,11 @@
               <dt id="train"><a href="./train.html">Train and evaluate a model</a></dt>
               <dd>Start with released event histories, fit a tokenizer, train a small transformer from scratch and check its predictions on held-out patients.</dd>
             </dl>
-            <p>For a visual introduction, <a href="./#guides">explore the interactive guides</a>.</p>
           </section>
           <section id="resources">
             <h2>Get the data, models, and code</h2>
-            <p>The <a href="./#release">v0.0.0 release catalog</a> lists every component, including each checkpoint and its exact revision.</p>
-            <dl class="release-materials">
-              <dt>Patient histories</dt>
-              <dd>The small sample contains tokenized records for inference. The full cohort contains 114,775 patients in Medical Event Data Standard (MEDS) format, with training, tuning, and held-out splits.
-                <span><a href="https://huggingface.co/datasets/eotles/SEEK-sample/tree/4f34eed95a209ff69e13813a205e4fb46c98c21e">32-patient sample</a> · <a href="https://huggingface.co/datasets/eotles/SEEK-dataset/tree/e70707c4d36dce21dd1c780c650ff627972010de">Full synthetic cohort</a></span></dd>
-              <dt>Weights and tokenizer</dt>
-              <dd>Use SEEK-T for a first run, or compare model size and training exposure across seven checkpoints. The fitted tokenizer maps records into the token vocabulary those checkpoints expect.
-                <span><a href="https://huggingface.co/eotles/SEEK-T/tree/d5e67b579b183d9dfe422e2ab265de6890014d84">SEEK-T weights</a> · <a href="https://github.com/eotles/SEEK-release#model-checkpoints">All checkpoints</a> · <a href="https://huggingface.co/datasets/eotles/SEEK-dataset/tree/e70707c4d36dce21dd1c780c650ff627972010de/tokenizer">Fitted tokenizer</a></span></dd>
-              <dt>Training pipeline</dt>
-              <dd>Start from the released MEDS cohort to fit a tokenizer and train your own model. The pipeline guide lists the commands, inputs, and separately licensed resources needed to rebuild earlier terminology mappings.
-                <span><a href="https://github.com/eotles/SEEK-release/releases/download/v0.0.0/SEEK-v0.0.0-source.zip">Download pipeline source (ZIP)</a> · <a href="https://github.com/eotles/SEEK-release/blob/main/docs/v0.0.0-pipeline.md">Pipeline commands</a></span></dd>
-              <dt>Evaluation</dt>
-              <dd>Use frozen patient histories and observed outcomes to score a new method on the release’s test cases. The published metrics give you a reference for checking your run.
-                <span><a href="https://huggingface.co/datasets/eotles/SEEK-benchmark/tree/c35602bae8b157ebc80a72067b80d502ff0927be">Benchmark cases</a> · <a href="https://github.com/eotles/SEEK-release/tree/main/source/src/seek/evaluation">Evaluation code</a> · <a href="https://huggingface.co/datasets/eotles/SEEK-results/tree/b5334e97258e9b9acf3cf4fa5a2781b209c0493d">Reference metrics</a></span></dd>
-            </dl>
+            <p>The <a href="./#release">v0.0.0 release catalog</a> lists the patient sample, full MEDS cohort, seven checkpoints, source archives and evaluation files. Each download links to the revision used in the study.</p>
+            <p>To rebuild the records or train with a different vocabulary, use the <a href="https://github.com/eotles/SEEK-release/blob/main/docs/v0.0.0-pipeline.md">pipeline commands</a> and <a href="https://huggingface.co/datasets/eotles/SEEK-dataset/tree/e70707c4d36dce21dd1c780c650ff627972010de/tokenizer">fitted tokenizer files</a>.</p>
           </section>
           <section id="experiment">
             <h2>Test a change in sampling</h2>
@@ -90,11 +76,11 @@
               <li><strong>Score the same endpoint.</strong> Apply the same event definition and rules for incomplete follow-up to both sets of futures. Compare the predicted revisit probabilities with the observed records using the Brier score, the mean squared error of the probabilities. Report coverage alongside the score.</li>
             </ol>
             <p><a href="./project.html#contribute">Share the command, component revisions, seeds and case-level results</a> so someone else can rerun both settings and inspect which estimates changed. The published figure data provide a related experiment that varied the number of futures per patient.</p>
-            <p><a href="https://huggingface.co/datasets/eotles/SEEK-benchmark/tree/c35602bae8b157ebc80a72067b80d502ff0927be/panels/shared_future/ed_discharge">Held-out discharge panel</a> · <a href="https://huggingface.co/datasets/eotles/SEEK-figure-results/tree/f15a003f47eba1876dea7c1d9d8aa6e159541eae">Published figure data</a></p>
+            <p><a href="https://huggingface.co/datasets/eotles/SEEK-benchmark/tree/c35602bae8b157ebc80a72067b80d502ff0927be/panels/shared_future/ed_discharge">Held-out discharge panel</a> · <a href="https://github.com/eotles/SEEK-release/tree/main/source/src/seek/evaluation">Evaluation code</a> · <a href="https://huggingface.co/datasets/eotles/SEEK-figure-results/tree/f15a003f47eba1876dea7c1d9d8aa6e159541eae">Published figure data</a></p>
           </section>
           <section id="agents">
             <h2>Work with a coding agent</h2>
-            <p>Give your coding agent the guide below and a question. For example, ask it to sample four possible futures for a held-out visit and show where the paths diverge. The guide includes the setup commands, release components and worked recipes.</p>
+            <p>Give your coding agent this guide and a question, such as “Sample four futures for a held-out visit and show where the paths diverge.”</p>
             <p><a href="https://eotles.com/SEEK-release/agents.md">https://eotles.com/SEEK-release/agents.md</a></p>
           </section>
           <p id="contribute" data-moved-section><a href="./project.html#contribute">Share your work on the About this project page</a>.</p>
