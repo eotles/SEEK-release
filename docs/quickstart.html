@@ -53,18 +53,29 @@
           <section id="quickstart">
             <h2>CPU quickstart</h2>
             <p>Give SEEK-T the first 32 tokens from a synthetic training record. The release script generates eight more and shows what came next in the original record.</p>
-            <h3 id="setup">Set up the environment</h3>
-            <p>We recommend starting with <a href="https://github.com/eotles/ai-research-env#install-from-the-portable-lockfile">ai-research-env</a> for its Python 3.12 research environment. Activate it, then create the project-local virtual environment below. It installs the PyTorch and Transformers versions used for the v0.0.0 examples. You can also run these commands with Git and Python 3.12 on Linux or an Apple silicon Mac.</p>
-            <p>If you already have the repository, start at its root and skip the first two lines.</p>
+            <h3 id="setup">Set up ai-research-env</h3>
+            <p>Both examples run directly in <a href="https://github.com/eotles/ai-research-env">ai-research-env</a>. Its portable environment includes Python, PyTorch, Transformers, PyArrow and the Hugging Face download tool. If you already have it, skip to the activation command.</p>
+            <details class="quickstart-output">
+              <summary>Install the portable environment for the first time</summary>
+              <p>In a terminal with Git and Conda, install the lockfile that specifies the packages for your platform.</p>
+              <figure class="code-sample">
+                <figcaption>Terminal</figcaption>
+                <pre tabindex="0"><code>git clone https://github.com/eotles/ai-research-env.git
+conda install -n base -c conda-forge 'conda-lock=3.*'
+conda run -n base conda-lock install --name ai-research-env ai-research-env/conda-lock.yml</code></pre>
+              </figure>
+              <p>The <a href="https://github.com/eotles/ai-research-env#install-from-the-portable-lockfile">portable installation guide</a> also covers micromamba. For a ready-to-use shell, including on Windows with Docker Desktop, open the <a href="https://github.com/eotles/ai-research-env#run-the-portable-docker-image">portable Docker image</a> and run the SEEK commands there.</p>
+            </details>
+            <p>Activate the environment in your shell. The portable Docker shell already has it active. For a micromamba installation, use <code>micromamba activate ai-research-env</code>.</p>
+            <figure class="code-sample">
+              <figcaption>Conda terminal</figcaption>
+              <pre tabindex="0"><code>conda activate ai-research-env</code></pre>
+            </figure>
+            <p>In that environment, use a Bash-compatible terminal to download the small model and its example records. If you already have SEEK, start at the repository root and run just the last line.</p>
             <figure class="code-sample">
               <figcaption>Terminal</figcaption>
               <pre tabindex="0"><code>git clone https://github.com/eotles/SEEK-release.git
 cd SEEK-release
-python3.12 -m venv .venv
-source .venv/bin/activate
-python -m pip install torch==2.6.0 --index-url https://download.pytorch.org/whl/cpu
-python -m pip install transformers==4.53.2 pyarrow==19.0.1 &#92;
-  safetensors==0.8.0 huggingface_hub==0.36.0
 scripts/seek_get.sh SEEK-T sample-dataset</code></pre>
             </figure>
             <p>The last command verifies the 26 MB checkpoint and the matching 32-patient sample. Once it reports <code>verified</code> for both downloads, run the model.</p>
@@ -91,12 +102,13 @@ scripts/seek_get.sh SEEK-T sample-dataset</code></pre>
     "TIME//3mo-6mo"
   ]</samp></pre>
               </figure>
+              <p>The outputs on this page were reproduced on Linux x86-64 using the <a href="https://github.com/eotles/ai-research-env/blob/254afa918190c9ce12bb15c84beaf84e42192dae/conda-lock.yml">portable environment lockfile</a> with PyTorch 2.5.1 and Transformers 4.48.3.</p>
             </details>
           </section>
           <section id="tutorial">
             <h2>Three-visit patient tutorial</h2>
             <p>A synthetic patient visits for bronchitis, has a wellness visit, then returns with a sore throat. What visit might come next? Generate two possible futures and compare them with the rest of the patient’s record.</p>
-            <p>Complete the <a href="#setup">environment setup and downloads</a> above. From the repository root with <code>.venv</code> active, type <code>python</code> in the terminal and press Enter. Run each block below in that same Python session.</p>
+            <p>Complete the <a href="#setup">environment setup and downloads</a> above. From the repository root with <code>ai-research-env</code> active, type <code>python</code> in the terminal and press Enter. Run each block below in that same Python session.</p>
             <h3 id="history">Read the three visits</h3>
             <p>Open the same patient as the <a href="./tutorial.html?case=three-visits#trajectory-map">trajectory lab</a>. Row 29 in the sample holds the full history. Give the model only the first 30 tokens, ending at the close of the third visit.</p>
             <figure class="code-sample">
@@ -162,7 +174,7 @@ Seed 44: ['WELLNESS', 'WELLNESS', 'WELLNESS', 'AMBULATORY']
 Observed: ['WELLNESS', 'AMBULATORY', 'WELLNESS', 'WELLNESS', 'EMERGENCY']</samp></pre>
             </figure>
             <p>Both draws reproduce the next visit type. Each then generates another wellness visit, while the next recorded visit was ambulatory. A fixed number of tokens can span a different amount of time in each path.</p>
-            <p>To ask how often an event occurs within a time window, the <a href="./experiments.html#patient">forecast experiment</a> uses many futures and compares them with held-out outcomes. To share a change to this example, see <a href="./contribute.html#contribute">how to contribute</a>.</p>
+            <p>To ask how often an event occurs within a time window, the <a href="./experiments.html#patient">forecast experiment</a> uses many futures and compares them with held-out outcomes. To fit a tokenizer, train a small model and inspect its results, try the <a href="./train.html">training pipeline tutorial</a>.</p>
           </section>
         </div>
       </div>

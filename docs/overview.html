@@ -111,37 +111,44 @@
           </div>
           <figure class="mefm-figure"><figcaption>Visits following 32 discharges</figcaption><div class="diagram-fallback" aria-hidden="true"><span><svg viewBox="0 0 32 32"><use href="./assets/mefm-symbols.svg#person"/></svg>32 histories</span><span><svg viewBox="0 0 32 32"><use href="./assets/mefm-symbols.svg#model"/></svg>Sample futures</span><span><svg viewBox="0 0 32 32"><use href="./assets/mefm-symbols.svg#clinic"/></svg>Count visits</span></div><p>The probabilities for fewer than 20, 20–24, 25–29, 30–34, 35–39, and 40 or more visits are 3%, 23%, 34%, 18%, 8%, and 14%, respectively.</p></figure>
         </section>
+        <section class="mefm-chapter" id="field">
+          <div class="mefm-copy">
+            <h2>What would it take to repeat the forecast?</h2>
+            <p>Work backward from the count of visits. It depends on the futures we sampled, the model that generated them, and how the patients’ records became tokens. To check the forecast, we also need to know what happened to patients set aside for testing.</p>
+            <p>Researchers studying models such as ETHOS and Epic’s Curiosity work with real medical histories. A team can publish its methods and results while limiting access to patient records. Token sequences and individual test outcomes can also reveal sensitive details.</p>
+          </div>
+          <figure class="mefm-figure">
+            <figcaption>The model within a clinical experiment</figcaption>
+            <div class="diagram-fallback" aria-hidden="true"><span><svg viewBox="0 0 32 32"><use href="./assets/mefm-symbols.svg#records"/></svg>Records</span><span><svg viewBox="0 0 32 32"><use href="./assets/mefm-symbols.svg#encoding"/></svg>Tokens</span><span><svg viewBox="0 0 32 32"><use href="./assets/mefm-symbols.svg#model"/></svg>Model</span><span><svg viewBox="0 0 32 32"><use href="./assets/mefm-symbols.svg#branches"/></svg>Futures</span><span><svg viewBox="0 0 32 32"><use href="./assets/mefm-symbols.svg#benchmark"/></svg>Evaluation</span></div>
+            <p>The tokenizer and model turn records into sampled futures. Researchers compare forecasts with observed outcomes from held-out patients. In clinical studies, access to the records, their token sequences and the individual outcomes may require approval.</p>
+          </figure>
+        </section>
+
+        <section class="mefm-chapter" id="open-lab">
+          <div class="mefm-copy">
+            <h2>With SEEK, another team can rerun the experiment.</h2>
+            <p>SEEK starts with fictional patients created by Synthea. It shares their aligned records, the fitted tokenizer, training code, model weights, sampling code, benchmark cases and results. An independent team can run the same experiment or change how part of it works.</p>
+            <p>For example, generate eight futures per patient, then repeat with 32. Does drawing more futures improve the forecast? Keeping the patients, weights and test outcomes fixed makes that comparison possible. A team can take the method back to its own clinical records to see whether the finding carries over.</p>
+            <a href="./train.html">Train and evaluate a model with SEEK</a>
+          </div>
+          <figure class="mefm-figure">
+            <figcaption>A comparison using the SEEK release</figcaption>
+            <div class="diagram-fallback" aria-hidden="true"><span><svg viewBox="0 0 32 32"><use href="./assets/mefm-symbols.svg#records"/></svg>Synthetic histories</span><span><svg viewBox="0 0 32 32"><use href="./assets/mefm-symbols.svg#model"/></svg>Same weights</span><span><svg viewBox="0 0 32 32"><use href="./assets/mefm-symbols.svg#branches"/></svg>8 or 32 futures</span><span><svg viewBox="0 0 32 32"><use href="./assets/mefm-symbols.svg#benchmark"/></svg>Same benchmark</span></div>
+            <p>Both runs start with the same synthetic patients and trained checkpoint. Only the number of sampled futures changes. Score each run against the same observed outcomes and compare the results.</p>
+          </figure>
+        </section>
       </div>
       <div class="mefm-sticky" aria-hidden="true"></div>
     </div>
 
-    <section class="mefm-end" id="field">
-      <h2>Why share an entire experiment?</h2>
-      <div>
-        <p>Researchers working on models such as ETHOS and Epic’s Curiosity learn from real patient histories. Those records are sensitive, which makes it difficult to share everything an independent team would need to repeat an experiment.</p>
-        <p>SEEK uses Synthea to create fictional patients. Anyone can work with the same records, tokenizer, model weights and benchmarks, change one part of an experiment, and see what happens. A promising result can then be tested on local clinical records under that institution’s privacy safeguards.</p>
-        <a class="mefm-next" href="./quickstart.html#tutorial">Run this patient example on your computer</a>
-      </div>
-    </section>
-
-    <div class="mefm-notes">
-      <details id="evidence">
-        <summary>How can we tell whether a forecast is good?</summary>
-        <p>Test the forecast on patients held out of training and compare it with their recorded outcomes. Do people who return generally get higher scores? That measures discrimination. Among patients assigned a 20% chance, do about one in five return? That measures calibration. Estimating how a treatment changes an outcome takes a study that can account for why people received the treatment.</p>
-        <p>In the first SEEK study, sampling more futures improved several measures of accuracy. XGBoost models trained separately for each question generally performed better on their own tasks. These comparisons apply to Synthea’s simulated population.</p>
-        <p><a href="./experiments.html#benchmark">Compare held-out benchmarks</a> · <a href="https://github.com/eotles/SEEK-release/blob/be8568eec25955a95c06384465218880280324ad/manuscript/v0.0.0/SEEK-manuscript.pdf">Read the SEEK study</a></p>
-      </details>
-      <details>
-        <summary>What if a sampled future ends too early?</summary>
-        <p>Consider Patient 08 in the separate discharge experiment. Five of 32 generated futures include a clinic visit within 30 days. Another 21 reach day 30 without one. Six end before the question can be answered. Among the 26 resolved futures, 5 (19%) include a visit. A busy week can exhaust the token budget quickly, so incomplete futures may differ from the ones we can count.</p>
-        <p><a href="./experiments.html?patient=ED-08#patient">Inspect Patient 08’s forecasts</a></p>
-      </details>
-      <details>
-        <summary>Related models, datasets and tools</summary>
-        <p>ETHOS generates patient trajectories to answer multiple questions. Epic’s Curiosity studies this approach at scale using Cosmos, which brings together records from many health systems. <a href="https://doi.org/10.1038/s41746-024-01235-0">ETHOS study</a> · <a href="https://arxiv.org/abs/2508.12104v3">Curiosity study</a> · <a href="https://www.epic.com/epic/post/curiosity-a-new-medical-intelligence-for-clinical-and-operational-insights/">Epic’s project description</a></p>
-        <p>MOTOR estimates the time until particular events occur. EHRSHOT tests how well models adapt when only a few examples have known answers. <a href="https://proceedings.iclr.cc/paper_files/paper/2024/file/b36554b97da741b1c48c9de05c73993e-Paper-Conference.pdf">MOTOR study</a> · <a href="https://github.com/som-shahlab/ehrshot-benchmark">EHRSHOT benchmark</a></p>
-        <p>Synthea generates SEEK’s patient records, and the Medical Event Data Standard (MEDS) organizes them for reuse. <a href="https://github.com/synthetichealth/synthea">Synthea simulator</a> · <a href="https://github.com/Medical-Event-Data-Standard/meds">MEDS format</a> · <a href="./pipeline.html">SEEK’s release pipeline</a> · <a href="./model.html">Inspect the trained model</a></p>
-      </details>
+    <div class="mefm-end">
+      <a class="mefm-next" href="./quickstart.html#tutorial">Run the patient example on your computer</a>
+      <nav aria-label="Related frequently asked questions" class="mefm-notes">
+        <span>More in the FAQ</span>
+        <a href="./faq.html#forecast-validation" id="evidence">Testing a forecast</a>
+        <a href="./faq.html#incomplete-futures">Incomplete futures</a>
+        <a href="./faq.html#related-research">Related research</a>
+      </nav>
     </div>
   </main>
   <footer class="site-footer"><div class="wrap">

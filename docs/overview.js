@@ -7,7 +7,7 @@ const updateDiagram = createDiagram(stage);
 const reduced = matchMedia('(prefers-reduced-motion: reduce)');
 const short = matchMedia('(max-height: 29rem)');
 const narrow = matchMedia('(max-width: 53rem)');
-const stills = [.88, 1.93, 2.83, 3.90, 4.75, 5.90, 6.89];
+const stills = [.88, 1.93, 2.83, 3.90, 4.75, 5.90, 6.89, 7.92, 8.94];
 let frame = 0;
 let active = false;
 
@@ -31,7 +31,14 @@ function paint() {
   for (const [index,chapter] of chapters.entries()) {
     const box = chapter.getBoundingClientRect();
     if (box.top > readingLine) break;
-    position = index + Math.min(.999, (readingLine - box.top) / box.height);
+    let span = box.height;
+    if (index === chapters.length-1) {
+      // The footer may arrive before the reader can move the last chapter
+      // completely past the reading line. Finish its scene while it is in view.
+      const remaining = document.documentElement.scrollHeight - innerHeight - scrollY;
+      span = Math.min(span, Math.max(1, remaining + readingLine - box.top));
+    }
+    position = index + Math.min(.999, (readingLine - box.top) / span);
   }
   updateDiagram(position);
 }

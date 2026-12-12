@@ -43,10 +43,18 @@ function token(parent, id, variant = '') {
 function connector(parent, x, y, end) {
   return stroke(parent, `M${x},${y} H${end}`);
 }
+function modelGlyph(parent, name, attrs = {}) {
+  const glyph = group(parent, {class:'model-glyph', ...attrs});
+  element(glyph, 'rect', {x:-35, y:-37, width:70, height:74, rx:13});
+  icon(glyph, 'model', -26, -29, 52);
+  label(glyph, 0, 29, name, 'model-name');
+  return glyph;
+}
+
 const titles = [
   'One patient, three visits', 'Inside the sore throat visit', 'From events to token IDs',
   'Learning from the next token', 'Generating Sample A', 'Three futures from one visit',
-  'Thirty days after discharge',
+  'Thirty days after discharge', 'Behind the forecast', 'The open SEEK experiment',
 ];
 
 export function createDiagram(container) {
@@ -110,10 +118,7 @@ export function createDiagram(container) {
   label(inputs, 17, 147, '…', 'secondary');
   const prefix = Array.from({length:4}, () => token(inputs, ''));
   const inputCount = label(inputs, 21, 182, '', 'secondary', 'start');
-  const model = group(machine, {class:'model-glyph', 'data-node':'model'});
-  element(model, 'rect', {x:-35, y:-37, width:70, height:74, rx:13});
-  icon(model, 'model', -26, -29, 52);
-  label(model, 0, 29, 'SEEK-T', 'model-name');
+  const model = modelGlyph(machine, 'SEEK-T', {'data-node':'model'});
   move(model, 282, 142);
   const flowDot = element(machine, 'circle', {r:4, class:'flow-dot'});
 
@@ -180,8 +185,94 @@ export function createDiagram(container) {
   });
   label(chart,345,227,'Total visits in 30 days','secondary');
 
+  const experiment = group(svg, {'data-layer':'experiment'});
+  const rail = connector(experiment, 48, 107, 462);
+  const stages = [
+    {x:48, name:'records', clinical:['Patient','records'], shared:['Synthetic','records']},
+    {x:151, name:'encoding', clinical:['Tokenized','histories'], shared:['Fitted','tokenizer']},
+    {x:251, name:'model', clinical:['Model','weights'], shared:['Model','weights']},
+    {x:353, name:'branches', clinical:['Sampled','futures'], shared:['Sampling','code']},
+    {x:462, name:'benchmark', clinical:['Forecast','evaluation'], shared:['Benchmark','and results']},
+  ].map(item => {
+    const node = group(experiment);
+    move(node,item.x,107);
+    const mark = item.name === 'model' ? modelGlyph(node,'MEFM') : eventNode(node,item.name);
+    if (item.name === 'model') move(mark,0,0,.78);
+    const first = label(node,0,55,item.clinical[0],'node-label');
+    const second = label(node,0,76,item.clinical[1],'node-label');
+    return {...item,node,mark,first,second};
+  });
+  const reference = group(experiment);
+  stroke(reference, 'M48 192 V201 Q48 211 58 211 H452 Q462 211 462 201 V193 m-4 6 4 -6 4 6', 'reference-line');
+  const referenceLabel = label(reference,260,244,'Observed outcomes in held-out records','secondary');
+  const access = group(experiment,{class:'access-marker'});
+  function accessMarker(x,y) {
+    const mark = group(access);
+    move(mark,x,y);
+    element(mark,'circle',{r:12});
+    icon(mark,'lock',-9,-9,18);
+    return mark;
+  }
+  const locks = [accessMarker(67,88), accessMarker(170,88), accessMarker(96,211)];
+  const clinicalKey = group(access);
+  icon(clinicalKey,'lock',19,15,20);
+  label(clinicalKey,47,31,'Access may require approval','secondary','start');
+
+  const comparison = group(experiment, {'data-layer':'sampling-comparison'});
+  connector(comparison,72,107,127);
+  connector(comparison,175,107,223);
+  const trialLinks = group(comparison);
+  for (const y of [67,148]) {
+    stroke(trialLinks,`M279 107 C303 107 298 ${y} 319 ${y} H387 C412 ${y} 407 107 435 107`,'trial-link');
+  }
+  const draws = [8,32].map((count,i) => {
+    const trial = group(comparison,{class:'sampling-trial'});
+    move(trial,353,i===0?67:148);
+    element(trial,'rect',{x:-41,y:-15,width:82,height:30,rx:6});
+    label(trial,0,5,count+' futures','trial-label');
+    return trial;
+  });
+
+  function drawExperiment(s) {
+    // The workload chart contracts into the right-hand evaluation stage.
+    // Reconstruct its inputs moving backwards along the same experimental flow.
+    if (s<6.91) {
+      move(population,0,0);
+      show(population,ease(s,6.05,6.25));
+      show(experiment,0);
+      return;
+    }
+    const unroll = ease(s,6.91,7.24);
+    const scale = blend(1,.13,unroll);
+    move(population,(462-.13*260)*unroll,(107-.13*138)*unroll,scale);
+    show(population,ease(s,6.05,6.25)*(1-ease(s,7.10,7.24)));
+    show(experiment,ease(s,7.11,7.26));
+    const switchData = ease(s,8.03,8.25);
+    const shared = s>=8.14;
+    const compare = ease(s,8.51,8.74);
+    // Preserve the topology when showing the entirely separate synthetic study.
+    const sourceFade = 1 - .38 * Math.sin(Math.PI*switchData);
+    const left = blend(462,48,ease(s,7.19,7.57));
+    rail.setAttribute('d',`M${left} 107 H462`);
+    show(rail,1-compare);
+    stages.forEach((stage,i) => {
+      const rollout = ease(s,7.1+(4-i)*.075,7.27+(4-i)*.075);
+      show(stage.node,rollout*sourceFade*(i===3?1-compare:1));
+      stage.first.textContent = (shared?stage.shared:stage.clinical)[0];
+      stage.second.textContent = (shared?stage.shared:stage.clinical)[1];
+      if (i===2) stage.mark.lastElementChild.textContent=shared?'SEEK-T':'MEFM';
+    });
+    show(reference,ease(s,7.46,7.66)*sourceFade);
+    referenceLabel.textContent = shared ? 'Same held-out cases and observed outcomes' : 'Observed outcomes in held-out records';
+    show(access,1-ease(s,7.98,8.12));
+    locks.forEach((lock,i)=>show(lock,ease(s,7.60+i*.065,7.75+i*.065)));
+    show(clinicalKey,ease(s,7.6,7.76));
+    show(comparison,compare);
+    draws.forEach((trial,i)=>show(trial,ease(s,8.58+i*.09,8.75+i*.09)));
+  }
+
   function update(s) {
-    const chapter = Math.min(6, Math.max(0, Math.floor(s)));
+    const chapter = Math.min(titles.length-1, Math.max(0, Math.floor(s)));
     heading.textContent = titles[chapter];
     const zoom = ease(s,.92,1.34), zoomOut = ease(s,4.93,5.29);
     const end = 1-ease(s,5.94,6.2);
@@ -290,7 +381,7 @@ export function createDiagram(container) {
       show(checkup,ease(reveal,.63,1));
     });
     show(cutoff,ease(s,5.72,5.88));
-    show(population,ease(s,6.05,6.25));
+    drawExperiment(s);
     individuals.forEach((el,i)=>show(el,ease(s,6.06+i*.009,6.15+i*.009)));
     const chartProgress=ease(s,6.43,6.76);
     show(chart,chartProgress);
@@ -305,7 +396,9 @@ export function createDiagram(container) {
     else if (s<4) note=s<3.6?'Hide the next token. Let the model score the possibilities.':'The recorded answer provides the training signal.';
     else if (s<5) note='The drawn token joins the history for the next prediction.';
     else if (s<6) note=s<5.72?'Every path starts from the same observed visit.':'One of these three futures has a checkup within six months.';
-    else note=s<6.45 ? 'Each person starts a separate 30-day follow-up at discharge.' : 'Separate discharge cohort · 28 visits at the median, 24 observed';
+    else if (s<7) note=s<6.45 ? 'Each person starts a separate 30-day follow-up at discharge.' : 'Separate discharge cohort · 28 visits at the median, 24 observed';
+    else if (s<8) note='Checking a forecast requires the records of what actually happened.';
+    else note=s<8.52 ? 'SEEK starts with a separate population of simulated patients.' : 'Score both sampling runs against the same benchmark.';
     caption.textContent=note;
   }
   return update;

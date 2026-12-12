@@ -56,4 +56,33 @@
       <circle cx="26.2" cy="14" r="2.3"/><circle cx="26.2" cy="22.7" r="2.3"/>
     </g>
   </symbol>
+  <symbol id="records" viewBox="0 0 32 32">
+    <g fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round">
+      <path d="M3.5 5.5h18v3.2H7v15H3.5z"/><rect x="7.5" y="9" width="20" height="18.5" rx="2"/>
+      <path d="M11 15.5h13m-13 6h13"/><circle cx="15" cy="15.5" r="1.4" fill="currentColor"/><circle cx="21" cy="21.5" r="1.4" fill="currentColor"/>
+    </g>
+  </symbol>
+  <symbol id="encoding" viewBox="0 0 32 32">
+    <g fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+      <rect x="3" y="6.5" width="12" height="8" rx="2"/><rect x="18" y="6.5" width="11" height="8" rx="2"/>
+      <rect x="3" y="18.5" width="8" height="8" rx="2"/><rect x="14" y="18.5" width="15" height="8" rx="2"/>
+    </g>
+  </symbol>
+  <symbol id="branches" viewBox="0 0 32 32">
+    <g fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round">
+      <path d="M6 16h17m-15 0c7 0 5-10 12-10h3m-15 10c7 0 5 10 12 10h3"/>
+      <circle cx="4" cy="16" r="2"/><circle cx="26" cy="6" r="2.4"/><circle cx="26" cy="16" r="2.4"/><circle cx="26" cy="26" r="2.4"/>
+    </g>
+  </symbol>
+  <symbol id="benchmark" viewBox="0 0 32 32">
+    <g fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round">
+      <path d="M3 26.5h26M6 25v-7h4v7m3 0V8h4v17m3 0V13h4v12"/>
+      <path d="M4 11h23" stroke-dasharray="2 4"/>
+    </g>
+  </symbol>
+  <symbol id="lock" viewBox="0 0 32 32">
+    <g fill="none" stroke="currentColor" stroke-width="2.3" stroke-linejoin="round">
+      <path d="M10 13v-3a6 6 0 1 1 12 0v3"/><rect x="6.5" y="13" width="19" height="14" rx="3"/><path d="M16 18v4"/>
+    </g>
+  </symbol>
 </svg>

@@ -92,6 +92,13 @@
               <label class="lab-sample">Sampled trajectory<select id="guided-run"></select></label>
             </div>
           </div>
+          <div class="lab-horizontal-axis">
+            <label for="map-axis">Horizontal axis</label>
+            <select id="map-axis">
+              <option value="token">Token position</option>
+              <option value="time">Estimated elapsed time</option>
+            </select>
+          </div>
           <div id="advanced-map" tabindex="-1"></div>
           <div id="guided-details" class="lab-guided-details">
             <details>
@@ -291,6 +298,10 @@
               The <a href="./dictionary.html">token dictionary</a> shows the fitted boundaries. The tutorial takes the
               start of each history from the release’s 32-patient synthetic training sample.
             </p>
+          </div>
+          <div>
+            <h3>Read elapsed time</h3>
+            <p>Zero is the end of the example history. The elapsed-time axis estimates when each event occurs from the encoded gaps. It uses interval midpoints, including 135 days for a single long-gap token. Two or more consecutive long-gap tokens on their own represent 180 days each. Events between gap tokens share the same estimated time.</p>
           </div>
           <div>
             <h3>Sample the next token</h3>

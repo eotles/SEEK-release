@@ -47,6 +47,7 @@
       <div class="reading-layout">
         <nav class="reading-index" aria-label="On this page">
           <a href="#use">Run SEEK-T</a>
+          <a href="#train">Train and evaluate</a>
           <a href="#resources">Data, models, and code</a>
           <a href="#experiment">Test a method</a>
           <a href="#contribute">Share your work</a>
@@ -56,9 +57,14 @@
         <div class="reading-body">
           <section id="use">
             <h2>Run SEEK-T on a CPU</h2>
-            <p>Run the smallest released model and check its first prediction against a synthetic patient’s record. We recommend <a href="https://github.com/eotles/ai-research-env#install-from-the-portable-lockfile">ai-research-env</a> as your Python 3.12 starting environment.</p>
+            <p>Run the smallest released model and check its first prediction against a synthetic patient’s record. The quickstart and patient tutorial run directly in the portable <a href="https://github.com/eotles/ai-research-env#install-from-the-portable-lockfile">ai-research-env</a> environment.</p>
             <p class="quickstart-action"><a href="./quickstart.html#quickstart">Start the CPU quickstart</a></p>
             <p>For a hands-on Python example, the <a href="./quickstart.html#tutorial">three-visit patient tutorial</a> shows how to generate two futures and compare them with the visits that appear in the simulated record.</p>
+          </section>
+          <section id="train">
+            <h2>Train and evaluate your first model</h2>
+            <p>Start with complete event histories from the released synthetic cohort. Fit a tokenizer, prepare the training data, train a small model from scratch on a CPU, and check its predictions on held-out patients.</p>
+            <p class="quickstart-action"><a href="./train.html">Follow the training and evaluation tutorial</a></p>
           </section>
           <section id="resources">
             <h2>Get the data, models, and code</h2>

@@ -1,0 +1,237 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width,initial-scale=1">
+    <meta name="theme-color" content="#faf9f5">
+    <meta name="description" content="Fit a tokenizer on synthetic patient records, train a small SEEK model on a CPU, and evaluate its predictions on held-out patients.">
+    <title>Train and evaluate a model · SEEK</title>
+    <link rel="icon" href="./assets/seek-mark.svg" type="image/svg+xml">
+    <link rel="stylesheet" href="./site.css">
+    <link rel="stylesheet" href="./reading.css">
+    <link rel="stylesheet" href="./quickstart.css">
+    <script src="./navigation.js" defer></script>
+  </head>
+  <body>
+    <a class="skip-link" href="#main">Skip to content</a>
+    <header class="site-header">
+      <div class="wrap nav-row">
+        <a class="brand" href="./" aria-label="SEEK home"><img src="./assets/seek-mark.svg" width="36" height="36" alt=""><span>SEEK</span></a>
+        <button class="nav-toggle" type="button" aria-controls="site-nav" aria-expanded="false" hidden>Menu</button>
+        <nav aria-label="Main navigation" id="site-nav">
+          <a href="./overview.html">About MEFMs</a>
+          <a href="./tutorial.html">Trajectory lab</a>
+          <a href="./experiments.html">Forecasts</a>
+          <a href="./contribute.html">Use SEEK</a>
+          <details class="project-nav">
+            <summary>Resources</summary>
+            <div class="project-nav-links">
+              <a href="./quickstart.html">CPU quickstart and tutorial</a>
+              <a href="./dictionary.html">Token dictionary</a>
+              <a href="./#guides">Technical guides</a>
+              <a href="./#release">Release catalog</a>
+              <a href="./faq.html">FAQ</a>
+              <a href="./contribute.html#contributors">Contributors</a>
+              <a href="./#references">Citation &amp; credits</a>
+            </div>
+          </details>
+        </nav>
+        <a class="repo-link" href="https://github.com/eotles/SEEK-release">GitHub</a>
+      </div>
+    </header>
+
+    <main id="main" class="reading-page wrap">
+      <header class="reading-hero">
+        <h1>Train and evaluate a model</h1>
+        <p>Could a model learn to predict the next event from a patient’s earlier care? Start with released health records, fit a tokenizer, train a small transformer from random weights, and measure what it learned on patients it never saw.</p>
+      </header>
+      <div class="reading-layout">
+        <nav class="reading-index" aria-label="Tutorial steps">
+          <a href="#records">Get the records</a>
+          <a href="#cohort">Choose the patients</a>
+          <a href="#tokenize">Fit the tokenizer</a>
+          <a href="#pack">Prepare the streams</a>
+          <a href="#train">Train a model</a>
+          <a href="#evaluate">Score next-token predictions</a>
+          <a href="#encounters">Test visit completion</a>
+          <a href="#scale">Use the full cohort</a>
+        </nav>
+        <div class="reading-body cpu-guide">
+          <section id="records">
+            <h2>Get the records</h2>
+            <p>This CPU walkthrough uses eight patients from each of the training, tuning, and held-out splits. It starts with the v0.0.0 aligned event records in Medical Event Data Standard (MEDS) format. The download is about 566 MB. The tokenizer and checkpoint you will produce are your own.</p>
+            <p>Use a Bash-compatible terminal in <a href="./quickstart.html#setup">ai-research-env</a>. Its portable environment includes the dependencies for all the steps below. If you already cloned SEEK, open that checkout and skip the clone and <code>cd</code> commands. Keep the same shell for the whole walkthrough.</p>
+            <figure class="code-sample"><figcaption>Terminal</figcaption>
+              <pre tabindex="0"><code>conda activate ai-research-env
+git clone https://github.com/eotles/SEEK-release.git
+cd SEEK-release
+scripts/seek_get.sh dataset</code></pre>
+            </figure>
+            <p>Look for <samp>downloads/dataset verified</samp>. The download command checks the release manifest. Give this experiment its own working directory next to the checkout so you can repeat it without overwriting an earlier run.</p>
+            <figure class="code-sample"><figcaption>Terminal</figcaption>
+              <pre tabindex="0"><code>export WORK="$(mktemp -d "$PWD/../seek-training.XXXXXXXX")"
+echo "$WORK"</code></pre>
+            </figure>
+          </section>
+          <section id="cohort">
+            <h2>Choose the patients</h2>
+            <p>A patient belongs to exactly one split. Take the eight lowest subject IDs from each released split and keep every event for those people. Selecting whole histories preserves the order and context the model needs.</p>
+            <figure class="code-sample"><figcaption>Terminal</figcaption>
+              <pre tabindex="0"><code>python - &lt;&lt;'PYTHON'
+import os
+import shutil
+from pathlib import Path
+import polars as pl
+
+source = Path("downloads/dataset")
+cohort = Path(os.environ["WORK"]) / "data/interim/meds/small"
+metadata = cohort / "metadata"
+metadata.mkdir(parents=True)
+splits = pl.read_parquet(source / "metadata/subject_splits.parquet")
+patients = splits.sort("subject_id").group_by("split").head(8)
+patients.write_parquet(metadata / "subject_splits.parquet")
+shutil.copy(source / "metadata/dataset.json", metadata)
+
+for split in ("train", "tuning", "held_out"):
+    ids = patients.filter(pl.col("split") == split)["subject_id"].to_list()
+    rows = pl.scan_parquet(str(source / "data" / split / "*.parquet"))
+    events = rows.filter(pl.col("subject_id").is_in(ids)).collect()
+    dest = cohort / "data" / split
+    dest.mkdir(parents=True)
+    events.write_parquet(dest / "0.parquet")
+    print(split, len(ids), "patients,", events.height, "events")
+PYTHON</code></pre>
+            </figure>
+            <p>The eight training patients contribute 5,799 event rows, the eight tuning patients 5,379, and the eight held-out patients 2,689. Training records determine the vocabulary and weights. Tuning records let you monitor training. The held-out records stay separate until you evaluate the final checkpoint.</p>
+          </section>
+          <section id="tokenize">
+            <h2>Fit the tokenizer</h2>
+            <p>Feed the event tables to the release tokenizer. It learns which codes to retain, how to bin lab values, and which token IDs to assign from the training split. It applies those same rules to all three splits.</p>
+            <figure class="code-sample"><figcaption>Terminal</figcaption>
+              <pre tabindex="0"><code>python source/src/seek/tokenization/build_tokenized_dataset.py run \
+  --project-root "$WORK" --sizes small</code></pre>
+            </figure>
+            <p>The fitted vocabulary has 585 entries. The 24 histories now contain 25,241 tokens in total. Open the generated report to see the vocabulary, sequence lengths, and counts of previously unseen tokens in each split. The vocabulary and fitted lab boundaries live alongside the tokenized records in <code>data/processed/tokenized/small/metadata/</code>.</p>
+            <figure class="code-sample"><figcaption>Terminal</figcaption>
+              <pre tabindex="0"><code>head -60 "$WORK/reports/tokenization/small/qualitative_qa.md"</code></pre>
+            </figure>
+          </section>
+          <section id="pack">
+            <h2>Prepare the training streams</h2>
+            <p>The tokenizer produced one sequence per patient. The trainer reads windows of tokens. Pack each split into its own stream with a separator between patients, then check that preparation passed.</p>
+            <figure class="code-sample"><figcaption>Terminal</figcaption>
+              <pre tabindex="0"><code>TRAIN=source/src/seek/training/foundation_model_training.py
+python "$TRAIN" --project-root "$WORK" prepare --sizes small
+python - &lt;&lt;'PYTHON'
+import json, os
+from pathlib import Path
+manifest = Path(os.environ["WORK"]) / "data/cache/training/streams/small/stream_manifest.json"
+print(json.loads(manifest.read_text())["status"])
+PYTHON</code></pre>
+            </figure>
+          </section>
+          <section id="train">
+            <h2>Train a model from scratch</h2>
+            <p>Train a two-layer transformer on a CPU for five optimizer steps. Each step uses two windows of 128 tokens, for 1,280 training targets in total. This short run makes it practical to exercise every stage and inspect the artifacts.</p>
+            <figure class="code-sample"><figcaption>Terminal</figcaption>
+              <pre tabindex="0"><code>python "$TRAIN" --project-root "$WORK" run \
+  --size small --model debug --profile smoke-cpu \
+  --run-name first-model --device cpu</code></pre>
+            </figure>
+            <p>Watch the training loss and periodic tuning loss in the terminal. The checkpoint you will evaluate is in <code>$WORK/models/foundation/first-model/final/</code>. The run directory also records the fitted vocabulary and resolved training configuration.</p>
+          </section>
+          <section id="evaluate">
+            <h2>Score next-token predictions</h2>
+            <p>Use your final weights to score the next token after every available prefix in the held-out stream. The report gives the number of targets, mean loss, and perplexity. Smaller loss means the model assigned more probability to the events that actually followed.</p>
+            <figure class="code-sample"><figcaption>Terminal</figcaption>
+              <pre tabindex="0"><code>python "$TRAIN" --project-root "$WORK" evaluate \
+  --run-name first-model --artifact final --split held_out --device cpu
+python -m json.tool "$WORK/reports/training/first-model/evaluation_final_held_out_full.json"</code></pre>
+            </figure>
+            <details class="quickstart-output">
+              <summary>Break down the loss by token family</summary>
+            <p>The overall average mixes clinical codes with predictable tokens such as encounter boundaries. Break the same checkpoint’s loss down by token family to see which parts of the record were harder to predict.</p>
+            <figure class="code-sample"><figcaption>Terminal</figcaption>
+              <pre tabindex="0"><code>python source/src/seek/evaluation/foundation_model_evaluation.py token-loss \
+  --project-root "$WORK" --config source/config/training/seek.yaml \
+  --model-run first-model --artifact final --split held_out \
+  --device cpu --dtype float32 --batch-size 4 \
+  --output-root "$WORK/reports/token-loss"</code></pre>
+            </figure>
+            <p>Open <code>$WORK/reports/token-loss/summary.md</code>. In this example both evaluators score 5,111 targets. The training evaluator uses 128-token windows (mean loss 5.78). The breakdown allows up to 8,192 tokens of context, so its overall loss can differ. In that report, clinical tokens had a mean loss of 6.07 and structural tokens 5.34. Those values describe this five-step model and the eight held-out patients.</p>
+            </details>
+          </section>
+          <section id="encounters">
+            <h2>Can the model finish a visit?</h2>
+            <p>Next-token loss scores one prediction at a time. A second evaluation asks whether the model can generate the rest of an encounter. Give it the beginning of a recorded visit from a held-out synthetic patient and compare its sampled clinical events and encounter ending with what the record contains.</p>
+            <p>First define a small test. Choose four short visits from four different patients, require at least one clinical event in each target, and allow two sampled completions of up to 32 tokens per case. Save the settings so the next model can take the same test.</p>
+            <figure class="code-sample"><figcaption>Terminal, write the evaluation settings</figcaption>
+              <pre tabindex="0"><code>CFG="$WORK/encounter-eval.yaml"
+cat &gt; "$CFG" &lt;&lt;'YAML'
+paths:
+  model_root: models/foundation
+  tokenized_root: data/processed/tokenized
+  meds_root: data/interim/meds
+cohorts:
+  size: 4
+  candidate_subjects: 8
+  seed: 1729
+  max_cases_per_subject: 1
+  encounter_types: [AMBULATORY, OUTPATIENT, WELLNESS, EMERGENCY, INPATIENT, URGENT_CARE]
+  target_length_bins: [{name: short, minimum: 2, maximum: 32}]
+  require_clinical_target: true
+generation: {num_rollouts: 2, max_new_tokens: 32, base_seed: 1729, context_policy: error}
+model_loading: {device: cpu, dtype: float32, attention_implementation: eager}
+YAML</code></pre>
+            </figure>
+            <p>Build the cases with the tokenizer you just fitted. This freezes which records and prefixes to score. Then use your checkpoint to generate the completions and compare them with the recorded encounters.</p>
+            <figure class="code-sample"><figcaption>Terminal, select cases, sample, and score</figcaption>
+              <pre tabindex="0"><code>EVAL=source/src/seek/evaluation/foundation_model_evaluation.py
+python "$EVAL" build-cohort --project-root "$WORK" --config "$CFG" \
+  --model-run first-model --name short-visits --split held_out \
+  --max-prompt-tokens 96 --output-root "$WORK/encounter-cohort"
+
+python source/src/seek/inference/rollout.py run-cohort \
+  --project-root "$WORK" --config "$CFG" --model-run first-model \
+  --artifact final --cohort "$WORK/encounter-cohort" \
+  --output-root "$WORK/encounter-rollouts"
+
+python "$EVAL" summarize-cohort --project-root "$WORK" --config "$CFG" \
+  --cohort "$WORK/encounter-cohort" --inference-root "$WORK/encounter-rollouts" \
+  --output-root "$WORK/reports/encounters" --no-write-cases
+cat "$WORK/reports/encounters/summary.md"</code></pre>
+            </figure>
+            <p>Start with <strong>Usable rollouts</strong>. A completion must close the right visit before starting another or exhausting the token budget. In our five-step run, four draws opened another visit and four reached the limit. That left 0 of 8 usable completions. End-to-end F1 was zero, and conditional F1 had no completed visits to score. The saved per-case outputs let you inspect exactly where each attempt stopped.</p>
+          </section>
+          <section id="scale">
+            <h2>Use the full cohort</h2>
+            <p>The same release contains 91,820 training, 11,478 tuning, and 11,477 held-out patients. To scale up, start a fresh working directory and point its MEDS input at your verified download. Retokenizing the full cohort takes more time, memory and disk space than the small run.</p>
+            <figure class="code-sample"><figcaption>Terminal</figcaption>
+              <pre tabindex="0"><code>export WORK="$(mktemp -d "$PWD/../seek-full.XXXXXXXX")"
+mkdir -p "$WORK/data/interim/meds"
+ln -s "$PWD/downloads/dataset" "$WORK/data/interim/meds/full"
+python source/src/seek/tokenization/build_tokenized_dataset.py run \
+  --project-root "$WORK" --sizes full
+python "$TRAIN" --project-root "$WORK" prepare --sizes full</code></pre>
+            </figure>
+            <p>For a full-cohort training run on a CUDA machine, activate the <a href="https://github.com/eotles/ai-research-env#gpu-environment">GPU edition of ai-research-env</a> and make the same work directory accessible there. The following example trains the SEEK-T architecture from random weights for one epoch and evaluates the final checkpoint. Its model size and training budget make this a substantially larger job than the CPU tutorial.</p>
+            <figure class="code-sample"><figcaption>CUDA terminal, from the SEEK-release checkout with WORK set to the full-cohort directory</figcaption>
+              <pre tabindex="0"><code>conda activate ai-research-env-gpu
+TRAIN=source/src/seek/training/foundation_model_training.py
+python "$TRAIN" --project-root "$WORK" run \
+  --size full --model seek-t --profile gpu-24gb --epochs 1 \
+  --run-name seek-t-one-pass --device cuda
+python "$TRAIN" --project-root "$WORK" evaluate \
+  --run-name seek-t-one-pass --artifact final --split held_out --device cuda</code></pre>
+            </figure>
+            <p>The <a href="https://github.com/eotles/SEEK-release/blob/main/source/config/training/seek.yaml">training configuration</a> also defines CPU, Apple silicon and additional GPU profiles. Compare models on the same splits and tokenizer. For clinical forecasts, the <a href="./pipeline.html#inventory">benchmark resources</a> include the study’s frozen case definitions and observed outcomes. Tokenized benchmark inputs require a compatible vocabulary. With a newly fitted tokenizer, build cases from the corresponding held-out records.</p>
+          </section>
+        </div>
+      </div>
+    </main>
+    <footer class="site-footer"><div class="wrap">
+        <span>SEEK · Synthetic EHR Event Kit</span>
+        <nav class="footer-nav" aria-label="Project resources"><a href="./overview.html">About MEFMs</a><a href="./faq.html">FAQ</a><a href="./contribute.html">Contribute</a><a href="./#references">Citation &amp; credits</a></nav>
+      </div></footer>
+  </body>
+</html>

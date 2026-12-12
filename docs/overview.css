@@ -7,16 +7,13 @@
 .mefm-intro h1 { max-width: 20ch; font-size: clamp(2.75rem, 6vw, 5.25rem); }
 .mefm-intro p { max-width: 57ch; margin: 1rem 0 0; font-size: clamp(1.1rem, 1.6vw, 1.35rem); color: var(--muted); }
 .mefm-page h2 { font-size: clamp(2.15rem, 3.8vw, 3.55rem); }
-.mefm-copy p, .mefm-end p, .mefm-notes p { max-width: 62ch; margin: .85em 0 0; line-height: 1.64; }
-.mefm-copy a, .mefm-end a, .mefm-notes a { font-weight: 600; }
+.mefm-copy p { max-width: 62ch; margin: .85em 0 0; line-height: 1.64; }
+.mefm-copy a, .mefm-end a { font-weight: 600; }
 .mefm-copy > a { display: inline-block; margin-top: 1rem; }
 .mefm-end { padding: clamp(2.7rem, 6vw, 5rem) 0 2.5rem; display: grid; gap: 1rem; }
-.mefm-end p:first-child { margin-top: 0; }
-.mefm-next { display: inline-block; margin-top: 1.1rem; }
-.mefm-notes details { border-top: 1px solid var(--rule); padding-block: .8rem; }
-.mefm-notes details:last-child { border-bottom: 1px solid var(--rule); }
-.mefm-notes summary { cursor: pointer; font-weight: 600; padding-block: .25rem; }
-.mefm-notes details p:last-child { margin-bottom: .75rem; }
+.mefm-next { align-self: start; font-size: 1.1rem; }
+.mefm-notes { display: flex; flex-wrap: wrap; gap: .25rem 1.1rem; align-items: baseline; }
+.mefm-notes span { width: 100%; color: var(--muted); }
 
 /* Each node stays in the same left-to-right time coordinate system. */
 .mefm-sticky { display: none; }
@@ -72,6 +69,12 @@
 .mefm-canvas .hit { color: #16392d; }
 .mefm-canvas .cohort { color: #afd0c2; }
 .mefm-canvas .bar-value { font: 600 15px var(--mono); }
+.mefm-canvas .reference-line { stroke: #91a9aa; stroke-width: 1.5; stroke-dasharray: 4 5; }
+.mefm-canvas .access-marker { color: #ecd4a3; }
+.mefm-canvas .access-marker circle { fill: #3e4139; stroke: #c1a77c; stroke-width: 1.2; }
+.mefm-canvas .trial-link { stroke: #aad3ac; }
+.mefm-canvas .sampling-trial rect { fill: #badbb5; }
+.mefm-canvas .trial-label { fill: #16392d; font-size: 16px; font-weight: 600; }
 @media (min-width: 53.01rem) {
   .mefm-story, .mefm-end { --column-gap: clamp(2.5rem,5vw,5rem); }
   .mefm-chapter, .mefm-end, .mefm-story.is-scrolling { display: grid; grid-template-columns: minmax(0, .8fr) minmax(0, 1.2fr); gap: var(--column-gap); align-items: start; }

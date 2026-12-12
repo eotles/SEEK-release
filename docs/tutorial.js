@@ -184,6 +184,7 @@ function updateMap() {
   trajectoryMap.update({
     caseId: patient.id,
     guided: byId('advanced-pane').hidden,
+    horizontalAxis: byId('map-axis').value,
     prompt: patient.prompt,
     vocabulary: release.vocabulary,
     paths: paths(),
@@ -534,6 +535,7 @@ function generate(event) {
 function attachControls() {
   byId('patient').addEventListener('change', event => showPatient(event.target.value));
   byId('guided-run').addEventListener('change', event => selectRun(event.target.value));
+  byId('map-axis').addEventListener('change', updateMap);
   byId('guided-mode').addEventListener('click', () => setMode(false));
   byId('advanced-mode').addEventListener('click', () => setMode(true));
   byId('trajectory').addEventListener('change', event => {

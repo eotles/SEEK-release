@@ -7,7 +7,8 @@ Coding agents: read the agent guide first. It sets up the environment, downloads
 ## Start here
 
 - [Agent guide](https://eotles.com/SEEK-release/agents.md): setup, first run, components, token format, recipes, benchmark and repository maps
-- [CPU quickstart and guided tutorial](https://eotles.com/SEEK-release/quickstart.html): check the installation, then sample and compare futures for one synthetic patient
+- [CPU quickstart and guided tutorial](https://eotles.com/SEEK-release/quickstart.html): use ai-research-env to run a released checkpoint, then sample and compare futures for one synthetic patient
+- [Train and evaluate a model](https://eotles.com/SEEK-release/train.html): use released patient histories to fit a tokenizer, train and evaluate a new model on a CPU
 
 ## More
 

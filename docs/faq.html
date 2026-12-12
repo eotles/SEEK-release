@@ -10,6 +10,7 @@
   <link rel="stylesheet" href="./site.css">
   <link rel="stylesheet" href="./reading.css">
   <script src="./navigation.js" defer></script>
+  <script src="./faq.js" defer></script>
   </head>
 <body>
   <a class="skip-link" href="#main">Skip to content</a>
@@ -74,7 +75,7 @@
           </details>
           <details class="faq-item">
             <summary>What does it mean when two paths meet on the plot?</summary>
-            <p>The branching view shows where two sequences first diverge. In the embedding view, height is one coordinate of a token’s learned representation, and two different tokens can occupy nearly the same height. Select a position to compare the actual token IDs and their similarity across all 256 embedding dimensions. The horizontal axis counts tokens, so equal positions can fall on different clinical days. <a href="./tutorial.html?case=wellness&amp;compare=rejoin">Inspect two paths at the same position</a>.</p>
+            <p>The branching view shows where two sequences first diverge. In the embedding view, height is one coordinate of a token’s learned representation, and two different tokens can occupy nearly the same height. Select a position to compare the actual token IDs and their similarity across all 256 embedding dimensions. On the horizontal axis, “Token position” aligns the first token in each future, then the second, and so on. Those positions can fall on different days. “Estimated elapsed time” aligns events by time since sampling began. Events can share a time when no time-gap token separates them. <a href="./tutorial.html?case=wellness&amp;compare=rejoin">Inspect two paths at the same position</a>.</p>
           </details>
         </section>
 
@@ -84,9 +85,24 @@
             <summary>Whose risk is a percentage in the patient experiment?</summary>
             <p>It summarizes SEEK-T’s sampled futures for one patient, one outcome, and one follow-up window. If 8 of 32 futures include a return to the emergency department and all 32 have a known outcome, the estimate is 25%. The observed column shows what happened in that patient’s single synthetic record. One patient’s observed outcome cannot establish how well a 25% forecast is calibrated. <a href="./experiments.html#patient">Explore patient outcomes</a>.</p>
           </details>
-          <details class="faq-item">
+          <details class="faq-item" id="incomplete-futures">
             <summary>What happens when a sampled future ends early?</summary>
-            <p>An event that has already occurred counts as present. If the event has not occurred, the draw needs enough follow-up to establish absence or a recorded death that precludes a later event. Otherwise the outcome is unresolved. The patient view shows the number of known draws. The workload view counts visits using draws that cover the chosen window. <a href="./experiments.html#methods">Read the forecast methods</a>.</p>
+            <p>Once the event occurs, the answer is yes. To count a future without the event as a no, we need follow-up through the end of the window, or a recorded death that rules out the event. A future that ends earlier leaves the answer unknown.</p>
+            <figure>
+              <figcaption><strong>Did Patient 08 have a clinic visit within 30 days of discharge?</strong></figcaption>
+              <div class="example-draws" aria-hidden="true">
+              <i class="draw-absent"></i><i class="draw-absent"></i><i class="draw-unknown"></i><i class="draw-absent"></i><i class="draw-absent"></i><i class="draw-absent"></i><i class="draw-absent"></i><i class="draw-absent"></i><i class="draw-present"></i><i class="draw-present"></i><i class="draw-absent"></i><i class="draw-unknown"></i><i class="draw-absent"></i><i class="draw-absent"></i><i class="draw-absent"></i><i class="draw-absent"></i><i class="draw-absent"></i><i class="draw-present"></i><i class="draw-absent"></i><i class="draw-unknown"></i><i class="draw-unknown"></i><i class="draw-absent"></i><i class="draw-absent"></i><i class="draw-absent"></i><i class="draw-absent"></i><i class="draw-present"></i><i class="draw-absent"></i><i class="draw-present"></i><i class="draw-unknown"></i><i class="draw-absent"></i><i class="draw-unknown"></i><i class="draw-absent"></i>
+            </div>
+              <p>Each square represents one possible future. Five include a clinic visit (dark), 21 reach day 30 without one (pale), and six end too soon to tell (striped). Among the 26 futures that answer the question, <strong>5 of 26 (19%)</strong> include a visit.</p>
+            </figure>
+            <p>The model generates up to a fixed number of tokens per future. A busy week can exhaust the budget early, so the incomplete futures may differ from those that reach day 30. For the workload chart, we count visits in futures that cover the full window.</p>
+            <p><a href="./experiments.html?patient=ED-08#patient">Inspect Patient 08’s futures</a> · <a href="./experiments.html#methods">Read the forecast methods</a></p>
+          </details>
+          <details class="faq-item" id="forecast-validation">
+            <summary>How can we tell whether a forecast is good?</summary>
+            <p>Give the model the history up to a visit for patients held out of training. Compare its forecasts with what happened next. Did patients who returned generally receive higher scores? This measures <em>discrimination</em>. Among patients assigned a 20% chance of returning, did about one in five return? This measures <em>calibration</em>.</p>
+            <p>In the first SEEK study, sampling more futures improved several measures of accuracy. XGBoost models trained separately for each question generally performed better on their own tasks. These comparisons apply to Synthea’s simulated population. Researchers can test whether a finding carries over to patients at their hospital using local records under that hospital’s privacy safeguards.</p>
+            <p><a href="./experiments.html#benchmark">Compare held-out benchmarks</a> · <a href="https://github.com/eotles/SEEK-release/blob/be8568eec25955a95c06384465218880280324ad/manuscript/v0.0.0/SEEK-manuscript.pdf">Read the SEEK study</a></p>
           </details>
           <details class="faq-item">
             <summary>What does the cohort workload chart count?</summary>
@@ -102,7 +118,7 @@
           <h2 id="release-title">Using the release</h2>
           <details class="faq-item">
             <summary>Which example should I try first?</summary>
-            <p>Start with the <a href="./overview.html">visual introduction to MEFMs</a>. Then follow the same patient through three clinic visits and a possible future in the <a href="./tutorial.html">trajectory lab</a>. To explore a clinical or operations question, use the <a href="./experiments.html">forecast experiments</a>. If you plan to train or evaluate a model, the <a href="./pipeline.html">pipeline guide</a> shows the inputs, code, and outputs for each stage.</p>
+            <p>Start with the <a href="./overview.html">visual introduction to MEFMs</a>. Then follow the same patient through three clinic visits and a possible future in the <a href="./tutorial.html">trajectory lab</a>. To explore a clinical or operations question, use the <a href="./experiments.html">forecast experiments</a>. If you plan to train or evaluate a model, the <a href="./train.html">training tutorial</a> walks through the commands from synthetic records to held-out evaluation.</p>
           </details>
           <details class="faq-item">
             <summary>Which examples run live? Do I need a GPU?</summary>
@@ -111,6 +127,12 @@
           <details class="faq-item">
             <summary>How can I compare my method with SEEK?</summary>
             <p>Start with the released checkpoint, a frozen held-out panel, and an outcome definition. For example, change how you sample future events while keeping the patient histories, forecast horizon, and number of draws fixed. Compare both methods against the same observed outcomes. The release includes benchmark cases, task-specific comparator code, and published metrics. <a href="./pipeline.html#inventory">Find the research artifacts</a> or <a href="./contribute.html">explore ways to contribute</a>.</p>
+          </details>
+          <details class="faq-item" id="related-research">
+            <summary>Which models, datasets and tools are related to SEEK?</summary>
+            <p>Renc and colleagues used ETHOS to generate possible patient futures and answer several clinical questions with one model. Waxler and colleagues studied this approach at scale with Epic’s Curiosity model and Cosmos, which brings together health records from many organizations. <a href="https://doi.org/10.1038/s41746-024-01235-0">ETHOS study</a> · <a href="https://arxiv.org/abs/2508.12104v3">Curiosity study</a> · <a href="https://www.epic.com/epic/post/curiosity-a-new-medical-intelligence-for-clinical-and-operational-insights/">Epic’s project description</a></p>
+            <p>MOTOR estimates how long it will be until particular events occur. Stanford’s EHRSHOT benchmark tests how well models adapt to a new question with only a few examples that have known answers. <a href="https://proceedings.iclr.cc/paper_files/paper/2024/file/b36554b97da741b1c48c9de05c73993e-Paper-Conference.pdf">MOTOR study</a> · <a href="https://github.com/som-shahlab/ehrshot-benchmark">EHRSHOT benchmark</a></p>
+            <p>SEEK uses Synthea to generate fictional patient records and the Medical Event Data Standard (MEDS) to organize their events. Teams can start from the same records and try different ways of turning those events into tokens. <a href="https://github.com/synthetichealth/synthea">Synthea simulator</a> · <a href="https://github.com/Medical-Event-Data-Standard/meds">MEDS format</a> · <a href="./pipeline.html">SEEK’s release pipeline</a> · <a href="./model.html">Inspect the trained model</a></p>
           </details>
           <details class="faq-item">
             <summary>What can I reuse, and how should I credit it?</summary>
