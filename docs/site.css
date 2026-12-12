@@ -129,10 +129,10 @@ select {
 .repo-link:hover {
   color: var(--teal);
 }
-.nav-row nav a[aria-current="page"] {
+.nav-row nav a:is([aria-current="page"], [aria-current="location"]) {
   color: var(--teal);
 }
-.nav-row nav a[aria-current="page"]:after {
+.nav-row nav a:is([aria-current="page"], [aria-current="location"]):after {
   content: "";
   position: absolute;
   bottom: 0.8rem;
@@ -269,14 +269,14 @@ select {
     gap: .1rem clamp(.75rem, 2.5vw, 1.4rem);
   }
   .nav-row nav > a, .project-nav summary { min-height: 2rem; }
-  .nav-row nav a[aria-current="page"]::after { bottom: .15rem; }
+  .nav-row nav a:is([aria-current="page"], [aria-current="location"])::after { bottom: .15rem; }
   .project-nav summary { font-size: .875rem; }
 }
 @media (max-width: 39rem) {
   .nav-row nav { position: relative; }
   .nav-toggle:not([hidden]) + nav { display: grid; grid-template-columns: 1fr; padding: .5rem 0; }
   .nav-toggle:not([hidden]) + nav > a { padding: .45rem 0; }
-  .nav-toggle:not([hidden]) + nav a[aria-current="page"]::after { content: none; }
+  .nav-toggle:not([hidden]) + nav a:is([aria-current="page"], [aria-current="location"])::after { content: none; }
   .nav-toggle:not([hidden]) + nav .project-nav-links { position: static; box-shadow: none; }
 
   .project-nav { position: static; }

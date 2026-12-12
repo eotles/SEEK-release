@@ -7,14 +7,13 @@ Coding agents: read the agent guide first. It sets up the environment, downloads
 ## Start here
 
 - [Agent guide](https://eotles.com/SEEK-release/agents.md): setup, first run, components, token format, recipes, benchmark and repository maps
-
-- [CPU quickstart](https://eotles.com/SEEK-release/quickstart.html): a hands-on walkthrough for people
+- [CPU quickstart and guided tutorial](https://eotles.com/SEEK-release/quickstart.html): check the installation, then sample and compare futures for one synthetic patient
 
 ## More
 
 - [README](https://github.com/eotles/SEEK-release#readme): overview, CPU quickstart, release tables, citation
 - [Pipeline guide](https://github.com/eotles/SEEK-release/blob/main/docs/v0.0.0-pipeline.md): fit a tokenizer, train, and evaluate from the released cohort
 - [How medical event foundation models work](https://eotles.com/SEEK-release/overview.html)
-- [Generate a trajectory](https://eotles.com/SEEK-release/generation.html)
+- [Generate a trajectory](https://eotles.com/SEEK-release/lab/generate.html)
 - [Token dictionary](https://eotles.com/SEEK-release/dictionary.html)
 - [FAQ](https://eotles.com/SEEK-release/faq.html)

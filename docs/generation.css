@@ -1,4 +1,5 @@
 .gen-intro { padding:clamp(2rem,5vw,4rem) 0 1.65rem; }
+.gen-parent { display:inline-block; margin-bottom:1rem; color:var(--teal); font-weight:600; }
 .gen-intro h1 { font:400 clamp(2.85rem,6.4vw,5.3rem)/1.04 var(--serif); letter-spacing:-.055em; margin:0; }
 .gen-intro h1 span { color:var(--teal); }
 .gen-intro p { max-width:62ch; font-size:clamp(1rem,1.55vw,1.18rem); color:var(--muted); margin:.85rem 0 0; }

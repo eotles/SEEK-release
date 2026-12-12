@@ -28,13 +28,12 @@
         <nav aria-label="Main navigation" id="site-nav">
           <a href="./overview.html">About MEFMs</a>
           <a href="./tutorial.html" aria-current="page">Trajectory lab</a>
-          <a href="./generation.html">Generate a trajectory</a>
           <a href="./experiments.html">Forecasts</a>
           <a href="./contribute.html">Use SEEK</a>
           <details class="project-nav">
             <summary>Resources</summary>
             <div class="project-nav-links">
-              <a href="./quickstart.html">CPU quickstart</a>
+              <a href="./quickstart.html">CPU quickstart and tutorial</a>
               <a href="./dictionary.html">Token dictionary</a>
               <a href="./#guides">Technical guides</a>
               <a href="./#release">Release catalog</a>
@@ -59,7 +58,7 @@
       <noscript
         ><p class="lab-notice">
           Enable JavaScript to use the interactive tutorial. The
-          <a href="./quickstart.html"
+          <a href="./quickstart.html#quickstart"
             >CPU quickstart</a
           >
           runs the same checkpoint locally.
@@ -69,6 +68,13 @@
         Loading synthetic histories and recorded model runs…
       </p>
       <div id="workspace" hidden>
+        <div class="lab-case-switch">
+          <div>
+            <label for="patient">Example patient</label>
+            <select id="patient" aria-describedby="case-description"></select>
+          </div>
+          <p id="case-description" class="lab-note"></p>
+        </div>
         <div id="trajectory-map" class="lab-visualizer" tabindex="-1">
           <div class="lab-visualizer-header">
             <span>Trajectory view</span>
@@ -77,31 +83,27 @@
               <button type="button" id="advanced-mode" aria-pressed="false" aria-controls="advanced-pane">Advanced comparison</button>
             </div>
           </div>
-          <div class="lab-case-layout">
-            <div class="lab-case">
-              <label for="patient">Patient history</label>
-              <select id="patient" aria-describedby="case-description"></select>
-              <p id="case-description"></p>
-              <details class="lab-prompt">
-                <summary id="history-summary">Read the recorded events</summary>
-                <ol class="lab-events" id="shared-history"></ol>
-              </details>
-            </div>
-            <div id="guided-pane" class="lab-guided">
-              <div class="lab-guided-head">
+          <div id="guided-pane" class="lab-guided">
+            <div class="lab-guided-head">
+              <div>
                 <h2 id="guided-heading">One possible future</h2>
-                <label class="lab-sample">Sampled trajectory<select id="guided-run"></select></label>
+                <p class="lab-future-note" id="guided-source"></p>
               </div>
-              <p class="lab-future-note" id="guided-source"></p>
-              <ol id="guided-timeline" class="lab-timeline" aria-label="Visits and events in this sampled future"></ol>
-              <details class="lab-guided-details">
-                <summary id="guided-detail-label">Read the full event sequence</summary>
-                <ol class="lab-events" id="guided-events"></ol>
-              </details>
+              <label class="lab-sample">Sampled trajectory<select id="guided-run"></select></label>
             </div>
           </div>
+          <div id="advanced-map" tabindex="-1"></div>
+          <div id="guided-details" class="lab-guided-details">
+            <details>
+              <summary id="history-summary">Read the recorded events</summary>
+              <ol class="lab-events" id="shared-history"></ol>
+            </details>
+            <details id="sampled-events">
+              <summary id="guided-detail-label">Read the sampled events</summary>
+              <ol class="lab-events" id="guided-events"></ol>
+            </details>
+          </div>
           <div id="advanced-pane" hidden>
-            <div id="advanced-map" tabindex="-1"></div>
         <details class="lab-io" id="model-io">
           <summary>Model input and output <span>Patient history, playback and pairwise comparison</span></summary>
         <div class="lab-grid">
@@ -249,7 +251,7 @@
           <section class="lab-generator" aria-labelledby="generator-heading">
             <div class="lab-generator-copy">
               <h2 id="generator-heading">Generate another trajectory</h2>
-              <p>Start again from the same patient history. SEEK-T will sample a new sequence in this browser.</p>
+              <p>Start again from the same patient history. SEEK-T can sample the whole sequence, or you can <a id="stepwise-link" href="./lab/generate.html?case=three-visits">choose the next token yourself</a>.</p>
             </div>
             <form class="lab-form" id="generate-form">
               <div class="lab-action-row">
@@ -294,7 +296,7 @@
             <h3>Sample the next token</h3>
             <p>
               SEEK-T assigns probabilities to possible next tokens. A draw from those probabilities
-              extends the record by one token. The model then uses that longer record to predict again. <a href="./generation.html">Try choosing each next token yourself.</a>
+              extends the record by one token. The model then uses that longer record to predict again.
             </p>
           </div>
           <div>
@@ -309,8 +311,8 @@
       </details>
       <div class="lab-sources">
         <span>Reproduce with SEEK-T v0.0.0 (6.6M parameters)</span
-        ><a href="./quickstart.html"
-          >CPU quickstart</a
+        ><a href="./quickstart.html#tutorial"
+          >Three-visit Python tutorial</a
         ><a
           id="model-source"
           href="https://huggingface.co/eotles/SEEK-T/tree/d5e67b579b183d9dfe422e2ab265de6890014d84"

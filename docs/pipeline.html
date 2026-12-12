@@ -11,13 +11,12 @@
     <nav aria-label="Main navigation" id="site-nav">
       <a href="./overview.html">About MEFMs</a>
       <a href="./tutorial.html">Trajectory lab</a>
-      <a href="./generation.html">Generate a trajectory</a>
       <a href="./experiments.html">Forecasts</a>
       <a href="./contribute.html">Use SEEK</a>
       <details class="project-nav">
         <summary>Resources</summary>
         <div class="project-nav-links">
-          <a href="./quickstart.html">CPU quickstart</a>
+          <a href="./quickstart.html">CPU quickstart and tutorial</a>
           <a href="./dictionary.html">Token dictionary</a>
           <a href="./#guides">Technical guides</a>
           <a href="./#release">Release catalog</a>
@@ -80,9 +79,9 @@
     </section>
     <section class="chapter" id="sample" aria-labelledby="title-sample">
       <div class="chapter-copy"><p class="chapter-output">Conditional generation</p><h2 id="title-sample">Continue a patient history</h2><p>Choose a point in a record and give the history through that point to the model. Draw a token from its predicted probabilities, append it and run the model again. Repeating the process from the same record produces alternative futures.</p>
-        <p class="chapter-asset">Try making the next-token choice yourself, or use the trajectory lab to compare recorded and live runs.</p><div class="chapter-links"><a href="./generation.html">Choose the next token</a>
+        <p class="chapter-asset">Try making the next-token choice yourself, or use the trajectory lab to compare recorded and live runs.</p><div class="chapter-links"><a href="./lab/generate.html">Choose the next token</a>
 <a href="./tutorial.html">Trajectory lab</a>
-<a href="./quickstart.html">CPU inference quickstart</a></div></div>
+<a href="./quickstart.html#quickstart">CPU inference quickstart</a></div></div>
       <div class="chapter-visual"><figure class="stage-figure sample-figure"><figcaption>One history, three sampled continuations</figcaption><img src="./assets/trajectories.svg" width="560" height="265" alt="Three possible futures branch from one shared patient history. The paths are schematic."></figure></div>
     </section>
     <section class="chapter" id="evaluate" aria-labelledby="title-evaluate">
@@ -107,7 +106,7 @@
 <a href="https://github.com/eotles/SEEK-release/tree/94e754792d1503dbf09ead0832edd0220b274259/source/src/seek/tokenization">Tokenizer source</a></div></li>
 <li><div><h3>Model weights</h3><p>Choose a checkpoint or train from a released configuration.</p></div><div class="chapter-links"><a href="./#release">Seven checkpoints</a>
 <a href="https://github.com/eotles/SEEK-release/tree/94e754792d1503dbf09ead0832edd0220b274259/source/src/seek/training">Training source</a></div></li>
-<li><div><h3>Sampled futures</h3><p>Run locally and change how you sample.</p></div><div class="chapter-links"><a href="./quickstart.html">Consumer quickstart</a>
+<li><div><h3>Sampled futures</h3><p>Run locally and change how you sample.</p></div><div class="chapter-links"><a href="./quickstart.html#quickstart">Consumer quickstart</a>
 <a href="https://github.com/eotles/SEEK-release/tree/94e754792d1503dbf09ead0832edd0220b274259/source/src/seek/inference">Inference source</a></div></li>
 <li><div><h3>Benchmark results</h3><p>Compare methods on the same cases and outcomes.</p></div><div class="chapter-links"><a href="https://huggingface.co/datasets/eotles/SEEK-benchmark/tree/c35602bae8b157ebc80a72067b80d502ff0927be">Benchmark</a>
 <a href="https://huggingface.co/datasets/eotles/SEEK-results/tree/b5334e97258e9b9acf3cf4fa5a2781b209c0493d">Aggregate results</a>

@@ -51,7 +51,9 @@ function start(tutorial, tree, dictionary) {
   function selectCase() {
     if (pending) stopWork();
     history = cases.get(selector.value);
-    get('compare-in-lab').href = `./tutorial.html?case=${encodeURIComponent(history.id)}#trajectory-map`;
+    const labURL = `../tutorial.html?case=${encodeURIComponent(history.id)}#trajectory-map`;
+    get('return-to-lab').href = labURL;
+    get('compare-in-lab').href = labURL;
     path = [];
     steps = [makeStep()];
     inspect = first = 0;
@@ -307,8 +309,12 @@ function start(tutorial, tree, dictionary) {
   });
   window.addEventListener('pagehide', () => { if (pending) { stopWork(); showLive(); } });
   selectCase();
-  get('generation-lab').hidden = false;
+  const lab = get('generation-lab');
+  lab.hidden = false;
   get('generation-loading').hidden = true;
+  // The browser's initial fragment jump can run while the workbench is hidden.
+  const target = get(location.hash.slice(1));
+  if (target && lab.contains(target) && target.getClientRects().length) target.scrollIntoView({behavior:'instant'});
 }
 
 Promise.all([asset('cases.json'), asset('generation-paths.json'), asset('tokenizer-lookup.json')])

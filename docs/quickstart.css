@@ -32,3 +32,9 @@
 @media (max-width: 44rem) {
   .cpu-guide figure { padding: .8rem .9rem; }
 }
+.quickstart-output summary {
+  cursor: pointer;
+  color: var(--teal);
+  font-weight: 600;
+}
+.quickstart-output .code-result { margin-top: .7rem; }

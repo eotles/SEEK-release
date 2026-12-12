@@ -19,6 +19,7 @@ let patient;
 let selectedRun;
 let trajectoryMap;
 let geometry;
+let requestedGeometry = false;
 let revealed = 0;
 let playbackTimer;
 let worker;
@@ -178,10 +179,11 @@ function stopPlayback() {
 }
 
 function updateMap() {
-  if (!trajectoryMap || byId('advanced-pane').hidden) return;
+  if (!trajectoryMap) return;
   const comparing = !byId('compare-view').hidden;
   trajectoryMap.update({
     caseId: patient.id,
+    guided: byId('advanced-pane').hidden,
     prompt: patient.prompt,
     vocabulary: release.vocabulary,
     paths: paths(),
@@ -205,68 +207,19 @@ function chooseMapPath(key) {
   }
 }
 
-// The overview groups decoded events into visits. Time between visits stays with
-// the visit it precedes. The disclosure retains every event in original order.
-function drawGuidedTimeline(events) {
-  const list = byId('guided-timeline');
-  const rows = [];
-  function addStop(title, gap, detail) {
-    const row = document.createElement('li');
-    if (gap) row.append(textNode('span', gap, 'lab-gap'));
-    row.append(textNode('strong', title));
-    if (detail) row.append(textNode('span', detail, 'lab-visit-detail'));
-    rows.push(row);
-  }
-  let visit = null;
-  let pending = [];
-  const clinical = event => ['chief_complaint', 'diagnosis', 'medication', 'procedure', 'numeric_lab'].includes(event.category);
-  function finishVisit() {
-    if (!visit) return;
-    addStop(visit.title, visit.gap, visit.events.find(clinical)?.label);
-    visit = null;
-  }
-  function finishPending() {
-    if (!pending.length) return;
-    const first = pending.find(clinical) || pending[0];
-    addStop(first.label);
-    pending = [];
-  }
-  const history = decodeEvents(patient.prompt, release.vocabulary);
-  const boundary = history.filter(event => ['encounter_start', 'encounter_end'].includes(event.category)).at(-1);
-  if (events.length && boundary?.category === 'encounter_start' && events[0].category !== 'encounter_start') {
-    visit = {title: boundary.label.replace(/ begins$/, ' continues'), events: []};
-  }
-  for (const event of events) {
-    if (event.category === 'encounter_start') {
-      finishVisit();
-      const gap = pending.at(-1)?.category === 'time' ? pending.pop().label : '';
-      finishPending();
-      visit = {title: event.label.replace(/ begins$/, ''), gap, events: []};
-    } else if (visit) {
-      visit.events.push(event);
-      if (event.category === 'encounter_end') finishVisit();
-    } else {
-      pending.push(event);
-    }
-  }
-  finishVisit();
-  finishPending();
-  if (!rows.length) rows.push(textNode('li', 'Waiting for the first sampled event…'));
-  list.replaceChildren(...rows);
-  const live = selectedRun.source === 'browser';
-  byId('guided-source').textContent = live
-    ? 'This trajectory comes from SEEK-T running in your browser. Events are grouped by visit.'
-    : 'SEEK-T sampled this trajectory in advance. Events are grouped by visit.';
-  byId('guided-detail-label').textContent = events.length ? `Read the full sequence (${events.length} ${events.length === 1 ? 'event' : 'events'})` : 'Full event sequence';
-  renderEvents(byId('guided-events'), events, 'No events yet.');
-}
-
 function drawPlayer() {
+  updateMap();
   if (byId('advanced-pane').hidden) {
-    drawGuidedTimeline(continuationEvents(selectedRun.ids));
+    const events = continuationEvents(selectedRun.ids);
+    byId('guided-source').textContent = selectedRun.source === 'browser'
+      ? 'SEEK-T is sampling from this patient’s history in your browser.'
+      : 'SEEK-T sampled this continuation from the patient’s recorded history.';
+    if (selectedRun.source === 'browser' && selectedRun !== activeRun)
+      byId('guided-source').textContent = 'SEEK-T sampled this continuation in your browser.';
+    byId('guided-detail-label').textContent = `Read the sampled events (${events.length})`;
+    renderEvents(byId('guided-events'), events, 'Waiting for the first sampled event…');
     return;
   }
-  updateMap();
   const ids = selectedRun.ids.slice(0, revealed);
   const total = selectedRun.ids.length;
   const playingLive = activeRun?.key === selectedRun.key;
@@ -434,6 +387,7 @@ function showNextTokenProbabilities() {
 function showPatient(id) {
   patient = release.cases.find(item => item.id === id);
   byId('case-description').textContent = patient.description;
+  byId('stepwise-link').href = './lab/generate.html?case=' + encodeURIComponent(patient.id);
   showNextTokenProbabilities();
   byId('prompt-length').textContent = `${patient.prompt.length} tokens`;
   const history = decodeEvents(patient.prompt, release.vocabulary);
@@ -602,14 +556,13 @@ function attachControls() {
 function setMode(advanced) {
   stopPlayback();
   byId('guided-pane').hidden = advanced;
+  byId('sampled-events').hidden = advanced;
   byId('advanced-pane').hidden = !advanced;
   byId('guided-mode').setAttribute('aria-pressed', String(!advanced));
   byId('advanced-mode').setAttribute('aria-pressed', String(advanced));
   byId('trajectory-map').classList.toggle('is-advanced', advanced);
-  if (advanced && !trajectoryMap) {
-    trajectoryMap = createTrajectoryMap(byId('advanced-map'), {
-      onSelectPath: chooseMapPath, onVisibilityChange: setVisibility, lookup,
-    });
+  if (advanced && !requestedGeometry) {
+    requestedGeometry = true;
     loadEmbeddingSpace(release, space => {
       geometry = space;
       trajectoryMap.setGeometry(space);
@@ -638,6 +591,9 @@ async function boot() {
     decodeEvents = lookup ? lookup.decode : decoder.decodeEvents;
     describeToken = lookup ? lookup.byId : decoder.describeToken;
     restoreCases();
+    trajectoryMap = createTrajectoryMap(byId('advanced-map'), {
+      onSelectPath: chooseMapPath, onVisibilityChange: setVisibility, lookup,
+    });
     fillSelect(byId('patient'), release.cases.map(c => ({ value: c.id, label: c.title })));
     const params = new URLSearchParams(window.location.search);
     const startCase = release.cases.find(example => example.id === params.get('case'))
@@ -659,7 +615,7 @@ async function boot() {
     function revealDetailsLink() {
       const target = document.getElementById(window.location.hash.slice(1));
       if (!target) return;
-      if (target.id === 'guided-heading') setMode(false);
+      if (target.closest('#guided-pane, #sampled-events')) setMode(false);
       if (target.closest('#advanced-pane')) setMode(true);
       for (let node = target; node; node = node.parentElement) {
         if (node.tagName === 'DETAILS') node.open = true;

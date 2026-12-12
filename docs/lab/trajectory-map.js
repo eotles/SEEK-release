@@ -85,6 +85,98 @@ function tokensLabel(start, end) {
   return start + 1 === end ? `Token ${end}` : `Tokens ${start + 1}–${end}`;
 }
 
+// Anchor each visit label to an actual token in the record. A continuation may
+// start with an event from an encounter that opened in the patient's history.
+function visitHighlights(events, openVisit, recorded = false) {
+  const highlights = [];
+  const isClinical = event => ['chief_complaint', 'diagnosis', 'procedure', 'medication', 'numeric_lab'].includes(event.category);
+  let visit = null;
+  let gap = '';
+  function closeVisit() {
+    if (!visit) return;
+    const {first, detail, name, gap} = visit;
+    highlights.push({
+      end: (detail || first).end,
+      title: detail?.label || name,
+      context: detail ? name : gap,
+      namedEvent: Boolean(detail),
+    });
+    visit = null;
+  }
+  if (openVisit && events.length && events[0].category !== 'encounter_start') {
+    visit = {first: events[0], name: openVisit.label.replace(/ begins$/, ' continues')};
+  }
+  for (const event of events) {
+    if (event.category === 'encounter_start') {
+      closeVisit();
+      visit = {first: event, name: event.label.replace(/ begins$/, ''), gap};
+      gap = '';
+    } else if (visit) {
+      if (isClinical(event)) {
+        visit.detail ??= event;
+        visit.latest = event;
+      }
+      if (event.category === 'encounter_end') closeVisit();
+    } else if (event.category === 'time') {
+      gap = event.label;
+    }
+    if (event.label === 'Death recorded') {
+      closeVisit();
+      highlights.push({end: event.end, title: event.label, namedEvent: true});
+    }
+  }
+  if (recorded && visit) {
+    visit.detail = visit.latest;
+    visit.name += ' in progress';
+  }
+  closeVisit();
+  if (!highlights.length && events.length) {
+    const item = events.find(isClinical) || events[0];
+    highlights.push({end: item.end, title: item.label});
+  }
+  return highlights;
+}
+
+// Labels use separate rows on the two sides of the sampling boundary. Leaders
+// retain the exact token positions while label widths adapt to the viewport.
+function labelVisits({chart, highlights, source, color, start, stop, center, y, x}) {
+  if (!highlights.length) return;
+  const capacity = Math.max(1, Math.min(4, Math.floor((stop - start) / 160)));
+  // Keep the endpoints and favor a named clinical event over a repeated visit type.
+  const endpoints = source === HISTORY ? [highlights.at(-1), highlights[0]] : [highlights[0], highlights.at(-1)];
+  const ordered = [...endpoints, ...highlights.filter(item => item.namedEvent), ...highlights];
+  const selected = [...new Set(ordered)].slice(0, capacity).sort((a, b) => a.end - b.end);
+  const cell = (stop - start) / selected.length;
+  const above = source === HISTORY;
+  const shown = [];
+  for (const [i, item] of selected.entries()) {
+    const labelX = start + (i + .5) * cell;
+    const pointX = x(item.end), pointY = y(item.end);
+    const labelEdge = center + (above ? -27 : 37);
+    chart.append(svg('path', {d: `M${labelX} ${labelEdge} L${pointX} ${pointY}`, fill: 'none', stroke: color, opacity: .64}));
+    chart.append(svg('circle', {cx: pointX, cy: pointY, r: 4.3, fill: '#12313d', stroke: color, 'stroke-width': 2}));
+    const label = svg('foreignObject', {
+      x: start + i * cell + 3, y: above ? 23 : labelEdge + 3,
+      width: cell - 6, height: above ? labelEdge - 26 : center - 70,
+      'data-visit-source': source, 'data-visit-position': item.end,
+    });
+    const box = document.createElement('div');
+    box.className = 'traj-visit-label' + (above ? ' above' : '');
+    if (item.context) {
+      const context = document.createElement('small');
+      context.textContent = item.context;
+      box.append(context);
+    }
+    const title = document.createElement('strong');
+    title.textContent = item.title;
+    box.append(title);
+    label.append(box);
+    chart.append(label);
+    shown.push([item.context, item.title].filter(Boolean).join(', '));
+  }
+  return shown.join('. ');
+}
+
 // The guide marks the selected token column in either layout. Its marks are
 // drawn before the data so it never covers a line or an event.
 function positionGuide(chart, x, position, top, bottom) {
@@ -435,7 +527,7 @@ export function createTrajectoryMap(host, { onSelectPath, onVisibilityChange, ge
     <div class="traj-map-head"><div><h2 id="${id}-heading">Trajectory map</h2><p>Each colored line follows a model sample for this patient. Check a path to show it, then select its name or a ring to inspect an event. You can also show what followed in the synthetic record.</p></div></div>
     <div class="traj-paths-head"><h3 id="${id}-paths">Show paths</h3><span class="traj-path-count" role="status"></span></div>
     <div class="traj-legend" role="group" aria-labelledby="${id}-paths"></div>
-    <div class="traj-plot" aria-hidden="true"></div><p class="traj-caption"></p>
+    <div class="traj-plot" aria-hidden="true"></div><p class="traj-guided-history" hidden></p><p class="traj-caption"></p>
     <div class="traj-inspector" role="group" aria-labelledby="${id}-group">
       <div class="traj-group-head">
         <div class="traj-readout" aria-live="polite" aria-atomic="true"><span class="traj-location"></span><h3 class="traj-event-name" id="${id}-group"></h3><span class="traj-event-detail"></span></div>
@@ -843,7 +935,8 @@ export function createTrajectoryMap(host, { onSelectPath, onVisibilityChange, ge
   function drawPlot(history) {
     const w = Math.max(260, Math.round(width || plot.clientWidth || 700));
     const rowHeight = w < 500 ? 40 : 54;
-    const h = 109 + Math.max(2, drawn.length - 1) * rowHeight;
+    const guided = current.guided;
+    const h = guided ? 320 : 109 + Math.max(2, drawn.length - 1) * rowHeight;
     const center = (h - 4) / 2;
     const left = 45,
       right = w - 34,
@@ -854,16 +947,21 @@ export function createTrajectoryMap(host, { onSelectPath, onVisibilityChange, ge
     const chart = svg('svg', { viewBox: `0 0 ${w} ${h}`, width: w, height: h, focusable: 'false', 'data-layout': 'branches' });
     const label = (tx, ty, value, attrs = {}) =>
       chart.append(svg('text', { x: tx, y: ty, class: 'traj-svg-label', ...attrs }, value));
-    label(left, 14, boundary - left < 44 ? 'INPUT' : w < 440 ? 'HISTORY' : 'SHARED HISTORY');
-    label(boundary + 9, 14, w < 440 ? 'FUTURES' : 'POSSIBLE FUTURES');
+    if (guided) {
+      label(7, 14, 'RECORDED HISTORY');
+      label(w - 7, 14, 'SAMPLED FUTURE', {'text-anchor': 'end'});
+    } else {
+      label(left, 14, boundary - left < 44 ? 'INPUT' : w < 440 ? 'HISTORY' : 'SHARED HISTORY');
+      label(boundary + 9, 14, w < 440 ? 'FUTURES' : 'POSSIBLE FUTURES');
+    }
     chart.append(svg('path', { d: `M${boundary} 23V${h - 30}`, class: 'traj-boundary' }));
-    positionGuide(chart, x(selectedPosition), selectedPosition, 25, h - 29);
+    if (!guided) positionGuide(chart, x(selectedPosition), selectedPosition, 25, h - 29);
     chart.append(
-      svg('path', { d: `M${x(1)} ${center}H${boundary}`, stroke: history.color, 'stroke-width': 2.6 }),
+      svg('path', { d: `M${x(1)} ${center}H${boundary}`, stroke: history.color, 'stroke-width': 2.6, 'data-history-line': '' }),
     );
 
     // Axis numbers refer to positions in the entire prompt + continuation.
-    const ticks = [1, nPrompt, maxPos];
+    const ticks = x(maxPos) - x(nPrompt) < 24 ? [1, nPrompt] : [1, nPrompt, maxPos];
     const tickStep = w < 500 ? 16 : 8;
     for (let t = nPrompt + tickStep; t < maxPos; t += tickStep) if (x(maxPos) - x(t) > 26) ticks.push(t);
     for (const t of ticks) {
@@ -873,6 +971,7 @@ export function createTrajectoryMap(host, { onSelectPath, onVisibilityChange, ge
 
     const routes = layout(drawn, center, rowHeight);
     const clickable = (element, action, title) => {
+      if (guided) return;
       element.setAttribute('class', 'traj-click-target');
       element.append(svg('title', {}, title));
       element.addEventListener('click', action);
@@ -882,7 +981,7 @@ export function createTrajectoryMap(host, { onSelectPath, onVisibilityChange, ge
       let previousX = -Infinity;
       events.forEach((event, i) => {
         const [px, py] = coord(event.end);
-        const selected = path.key === selectedKey && i === selectedIndex;
+        const selected = !guided && path.key === selectedKey && i === selectedIndex;
         // In dense timelines every event remains reachable via the inspector.
         if (!selected && i < events.length - 1 && px - previousX < (w < 500 ? 16 : 19)) return;
         previousX = px;
@@ -985,6 +1084,32 @@ export function createTrajectoryMap(host, { onSelectPath, onVisibilityChange, ge
       const nodes = routes.get(path.key);
       markers(path, decoded.get(path.key), (end) => [x(end), nodes[end - nPrompt].y]);
     }
+    if (guided) {
+      const recorded = decoded.get(HISTORY);
+      const lastBoundary = recorded.filter(e => e.category === 'encounter_start' || e.category === 'encounter_end').at(-1);
+      const activeVisit = lastBoundary?.category === 'encounter_start' ? lastBoundary : null;
+      const recordedVisits = visitHighlights(recorded, null, true);
+      const recordedText = labelVisits({
+        chart, highlights: recordedVisits, source: HISTORY, color: history.color,
+        start: 3, stop: Math.max(boundary - 6, Math.min(166, w - 8)), center, x, y: () => center,
+      });
+      const historySummary = find('.traj-guided-history');
+      historySummary.hidden = chart.querySelectorAll('[data-visit-source="history"]').length === recordedVisits.length;
+      if (!historySummary.hidden) {
+        const heading = document.createElement('strong');
+        heading.textContent = 'Recorded visits in order';
+        historySummary.replaceChildren(heading, document.createTextNode(recordedVisits.map(visit => visit.title).join(' → ')));
+      }
+      const future = drawn[0];
+      const sampledText = labelVisits({
+        chart, highlights: visitHighlights(decoded.get(future.key), activeVisit), source: future.key, color: future.color,
+        start: Math.min(boundary + 6, w - 166), stop: w - 3, center, x, y: end => routes.get(future.key)[end - nPrompt].y,
+      });
+      chart.setAttribute('role', 'img');
+      chart.setAttribute('aria-label', `Recorded history: ${recordedText}. Sampled future: ${sampledText || 'Waiting for the first event'}.`);
+      plot.replaceChildren(chart);
+      return;
+    }
     for (const endpoint of endpoints.values()) {
       const letters = endpointLabel(endpoint.paths);
       const fill = endpoint.paths.length === 1 ? endpoint.paths[0].color : '#f2f7ed';
@@ -1011,6 +1136,16 @@ export function createTrajectoryMap(host, { onSelectPath, onVisibilityChange, ge
   function draw() {
     if (!current) return;
     const history = { key: HISTORY, short: 'H', name: 'Patient history', color: '#dce9d9' };
+    panel.classList.toggle('is-guided', current.guided);
+    plot.setAttribute('aria-hidden', String(!current.guided));
+    if (current.guided) {
+      drawn = all.filter(path => path.key === current.activeKey);
+      selectedKey = current.activeKey;
+      setReadout('.traj-caption', 'Rings mark events. Labels highlight visits before and after the dashed line, where sampling starts. The numbers below count tokens in the record.');
+      drawPlot(history);
+      return;
+    }
+    find('.traj-guided-history').hidden = true;
     drawn = all.filter(path => !hiddenKeys.has(path.key));
     active = [history, ...drawn].find((path) => path.key === selectedKey) || drawn[0] || history;
     selectedKey = active.key;
@@ -1056,7 +1191,7 @@ export function createTrajectoryMap(host, { onSelectPath, onVisibilityChange, ge
     decoded = new Map([[HISTORY, decode(state.prompt)]]);
     for (const path of all) {
       path.visible =
-        path.key === state.activeKey &&
+        !state.guided && path.key === state.activeKey &&
         !state.compareKeys?.includes(path.key) &&
         Number.isInteger(state.revealed)
           ? path.ids.slice(0, state.revealed)
