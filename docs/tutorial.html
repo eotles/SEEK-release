@@ -6,7 +6,7 @@
     <meta name="theme-color" content="#faf9f5" />
     <meta
       name="description"
-      content="Follow a synthetic patient history through SEEK-T. Inspect recorded trajectories token by token or generate a new continuation in your browser."
+      content="Follow a synthetic patient history through SEEK-T. Inspect sampled trajectories token by token or generate a new continuation in your browser."
     />
     <title>Trajectory lab · SEEK</title>
     <link rel="icon" href="./assets/seek-mark.svg" type="image/svg+xml" />
@@ -29,17 +29,14 @@
           <a href="./overview.html">About MEFMs</a>
           <a href="./tutorial.html" aria-current="page">Trajectory lab</a>
           <a href="./experiments.html">Forecasts</a>
-          <a href="./contribute.html">Use SEEK</a>
+          <a href="./contribute.html">Work with SEEK</a>
           <details class="project-nav">
             <summary>Resources</summary>
             <div class="project-nav-links">
-              <a href="./quickstart.html">CPU quickstart and tutorial</a>
               <a href="./dictionary.html">Token dictionary</a>
-              <a href="./#guides">Technical guides</a>
               <a href="./#release">Release catalog</a>
               <a href="./faq.html">FAQ</a>
-              <a href="./contribute.html#contributors">Contributors</a>
-              <a href="./#references">Citation &amp; credits</a>
+              <a href="./project.html">About this project</a>
             </div>
           </details>
         </nav>
@@ -65,7 +62,7 @@
         </p></noscript
       >
       <p class="lab-notice" id="boot-state" role="status">
-        Loading synthetic histories and recorded model runs…
+        Loading synthetic histories and model samples…
       </p>
       <div id="workspace" hidden>
         <div class="lab-case-switch">
@@ -91,13 +88,6 @@
               </div>
               <label class="lab-sample">Sampled trajectory<select id="guided-run"></select></label>
             </div>
-          </div>
-          <div class="lab-horizontal-axis">
-            <label for="map-axis">Horizontal axis</label>
-            <select id="map-axis">
-              <option value="token">Token position</option>
-              <option value="time">Estimated elapsed time</option>
-            </select>
           </div>
           <div id="advanced-map" tabindex="-1"></div>
           <div id="guided-details" class="lab-guided-details">
@@ -313,8 +303,8 @@
           <div>
             <h3>Read the alternatives</h3>
             <p>
-              Changing the seed can lead the same history toward different events. The recorded paths and
-              browser runs are samples from the model. The observed continuation comes from the original
+              SEEK-T generated Samples A, B and C from the same history using three different seeds.
+              Browser runs sample additional futures. The observed continuation comes from the original
               simulated record. <a href="./tutorial.html?case=wellness&amp;compare=rejoin#trajectory-map">See where two wellness trajectories meet again.</a>
             </p>
           </div>
@@ -346,7 +336,7 @@
     </main>
     <footer class="site-footer"><div class="wrap">
         <span>SEEK · Synthetic EHR Event Kit</span>
-        <nav class="footer-nav" aria-label="Project resources"><a href="./overview.html">About MEFMs</a><a href="./faq.html">FAQ</a><a href="./contribute.html">Contribute</a><a href="./#references">Citation &amp; credits</a></nav>
+        <nav class="footer-nav" aria-label="Project resources"><a href="./contribute.html">Work with SEEK</a><a href="./project.html">About this project</a><a href="./project.html#contribute">Contribute</a></nav>
       </div></footer>
   </body>
 </html>

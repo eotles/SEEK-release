@@ -38,3 +38,9 @@
   font-weight: 600;
 }
 .quickstart-output .code-result { margin-top: .7rem; }
+
+.reading-hero .guide-parent {
+  display: inline-block;
+  margin-bottom: .9rem;
+  font-weight: 600;
+}

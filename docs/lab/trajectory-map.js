@@ -1,6 +1,7 @@
 import {trajectoryAxis} from './trajectory-axis.js';
 import { decodeEvents, describeToken } from './decode.js';
 import { createGuidedEventInspector } from './guided-event-inspector.js';
+import { createAdvancedMapPreview } from './advanced-map-preview.js';
 
 const SVG = 'http://www.w3.org/2000/svg';
 const HISTORY = 'history';
@@ -292,14 +293,14 @@ function drawEmbeddingPlot({
   geometry,
   axis,
   pick,
-  nameFor,
+  preview,
 }) {
   const w = Math.max(260, Math.round(width || plot.clientWidth || 700));
   const h = Math.max(w < 520 ? 258 : 298, (drawn.length + 1) * 24 + 88);
   const left = 45,
     right = w - 34,
     top = 37,
-    bottom = h - 49;
+    bottom = h - 31;
   const boundary = prompt.length;
   const { scores, min, max } = geometry;
   const {x} = axis;
@@ -352,8 +353,8 @@ function drawEmbeddingPlot({
     add('path', { d: `M${tick.x} ${bottom + 3}v4`, class: 'traj-tick' });
     textAt(tick.x, bottom + 21, tick.label, { 'text-anchor': 'middle' });
   }
-  textAt((left + right) / 2, h - 5, axis.time ? 'Estimated time from sampling' : 'Token position', { 'text-anchor': 'middle' });
 
+  const previewPoints = [];
   const points = new Map(),
     endpoints = new Map();
   function drawSeries(path, ids, offset) {
@@ -372,6 +373,7 @@ function drawEmbeddingPlot({
       const key = `${px}:${pos}:${score}`;
       if (!points.has(key)) points.set(key, { x: px, y: py, pos, members: [] });
       points.get(key).members.push({ path, token });
+      previewPoints.push({path, x:px, y:py, position:pos, start:pos});
       if (!input && i === ids.length - 1) {
         if (!endpoints.has(key)) endpoints.set(key, { x: px, y: py, pos, members: [] });
         endpoints.get(key).members.push(path);
@@ -427,7 +429,7 @@ function drawEmbeddingPlot({
       'data-token-id': member.token,
       'data-position': point.pos,
     });
-    const target = add('circle', {
+    add('circle', {
       cx: point.x,
       cy: point.y,
       r: 5.4,
@@ -436,10 +438,7 @@ function drawEmbeddingPlot({
       'data-pick': member.path.key,
       'data-pos': point.pos,
     });
-    const description = point.members
-      .map((m) => `${m.path.short}: ${nameFor(m.token)} (ID ${m.token})`)
-      .join(' · ');
-    target.append(svg('title', {}, `Token ${point.pos} · ${description}`));
+
   }
 
   // Endpoint glyphs remain on the measured coordinate. Only their text is
@@ -516,7 +515,7 @@ function drawEmbeddingPlot({
     }
     pick(key, nearest);
   });
-  plot.replaceChildren(chart);
+  preview(chart, previewPoints);
 }
 
 /** Mount a timeline for one synthetic patient's prompt, replays and live output. */
@@ -526,10 +525,20 @@ export function createTrajectoryMap(host, { onSelectPath, onVisibilityChange, ge
   panel.className = 'traj-map';
   panel.setAttribute('aria-labelledby', `${id}-heading`);
   panel.innerHTML = `
-    <div class="traj-map-head"><div><h2 id="${id}-heading">Trajectory map</h2><p>Each colored line follows a model sample for this patient. Check a path to show it, then select its name or a ring to inspect an event. You can also show what followed in the synthetic record.</p></div></div>
+    <div class="traj-map-head"><div><h2 id="${id}-heading">Trajectory map</h2><p>Choose which paths to show, including the observed continuation. Hover over a point to preview it or select it to inspect its contents. With the map focused, use left and right arrows to move through a path, up and down to change paths, and Enter to select.</p></div></div>
     <div class="traj-paths-head"><h3 id="${id}-paths">Show paths</h3><span class="traj-path-count" role="status"></span></div>
     <div class="traj-legend" role="group" aria-labelledby="${id}-paths"></div>
-    <div class="traj-plot" aria-hidden="true"></div><p class="traj-guided-history" hidden></p><p class="traj-caption"></p>
+    <div class="traj-plot"></div>
+    <div class="traj-axis-row">
+      <label class="traj-axis-control">Horizontal axis
+        <select id="map-axis" aria-describedby="${id}-axis-note">
+          <option value="token">Token position</option>
+          <option value="time">Estimated elapsed time</option>
+        </select>
+      </label>
+      <p class="traj-caption" id="${id}-axis-note"></p>
+    </div>
+    <p class="traj-guided-history" hidden></p>
     <div class="traj-guided-selection" hidden>
       <div aria-live="polite" aria-atomic="true"><strong class="traj-selected-label"></strong><span class="traj-selected-context"></span><span class="traj-selected-detail"></span></div>
       <div class="traj-guided-nav" role="group" aria-label="Move through recorded and sampled events">
@@ -568,6 +577,7 @@ export function createTrajectoryMap(host, { onSelectPath, onVisibilityChange, ge
   host.replaceChildren(panel);
   const find = (selector) => panel.querySelector(selector);
   const plot = find('.traj-plot');
+  const advancedPreview = createAdvancedMapPreview(plot);
   const guidedInspector = createGuidedEventInspector(plot, find('.traj-guided-selection'));
   const legend = find('.traj-legend');
   let hiddenKeys = new Set(['observed']);
@@ -942,6 +952,23 @@ export function createTrajectoryMap(host, { onSelectPath, onVisibilityChange, ge
     comparisonRows(id, isHistory ? [active, ...drawn] : drawn);
   }
 
+  function mountPreview(chart, points, axis) {
+    const embedding = chart.dataset.layout === 'embedding';
+    function describe(point) {
+      const {path, position} = point;
+      const event = point.event || decoded.get(path.key).find(item => item.start < position && position <= item.end);
+      const token = tokenAt(path, position);
+      const tokenInfo = entry(token);
+      const source = path.key === HISTORY ? 'Recorded history' : path.name;
+      const positionText = embedding ? `Token ${position}` : tokensLabel(event.start, event.end);
+      const context = [axis.elapsedLabel(path.key, position), positionText,
+        embedding ? `${tokenInfo.token} (ID ${token})` : event.detail,
+        embedding && `PC1 ${geometry.scores[token].toFixed(4)}`].filter(Boolean).join(' · ');
+      return {label:event?.label || tokenInfo.label, source, context, position:positionText};
+    }
+    advancedPreview(chart, points, {selectedKey, selectedPosition, describe, pick:chooseToken});
+  }
+
   function drawPlot(history, axis) {
     const w = Math.max(260, Math.round(width || plot.clientWidth || 700));
     const rowHeight = w < 500 ? 40 : 54;
@@ -976,16 +1003,16 @@ export function createTrajectoryMap(host, { onSelectPath, onVisibilityChange, ge
     const clickable = (element, action, title) => {
       if (guided) return;
       element.setAttribute('class', 'traj-click-target');
-      element.append(svg('title', {}, title));
+      element.setAttribute('aria-label', title);
       element.addEventListener('click', action);
       chart.append(element);
     };
-    const guidedPoints = [];
+    const guidedPoints = [], previewPoints = [];
     function markers(path, events, coord) {
       if (guided) {
         for (const event of events) {
           const [x, y] = coord(event.end);
-          const source = path.key === HISTORY ? 'Recorded history' : 'Sampled future';
+          const source = path.key === HISTORY ? 'Recorded history' : `Sampled future · ${path.name}`;
           const context = [source, axis.elapsedLabel(path.key, event.end), tokensLabel(event.start, event.end)].filter(Boolean).join(' · ');
           guidedPoints.push({key:path.key, color:path.color, event, x, y, context});
         }
@@ -994,6 +1021,7 @@ export function createTrajectoryMap(host, { onSelectPath, onVisibilityChange, ge
       let previousX = -Infinity;
       events.forEach((event, i) => {
         const [px, py] = coord(event.end);
+        previewPoints.push({path, event, x:px, y:py, position:event.end, start:event.start + 1});
         const selected = path.key === selectedKey && i === selectedIndex;
         // In dense timelines every event remains reachable via the inspector.
         if (!selected && i < events.length - 1 && px - previousX < (w < 500 ? 16 : 19)) return;
@@ -1021,7 +1049,7 @@ export function createTrajectoryMap(host, { onSelectPath, onVisibilityChange, ge
           }),
         );
         clickable(
-          svg('circle', { cx: px, cy: py, r: 7, fill: 'transparent' }),
+          svg('circle', { cx: px, cy: py, r: 7, fill: 'transparent', 'data-pick': path.key, 'data-pos': event.end }),
           () => {
             if (path.key === selectedKey) selectEvent(i, event.end);
             else selectPath(path.key, i);
@@ -1144,14 +1172,13 @@ export function createTrajectoryMap(host, { onSelectPath, onVisibilityChange, ge
         atPosition.push({path,token,y:shared ? center : routes.get(path.key)[offset].y});
     }
     positionCallouts({chart,points:atPosition,position:selectedPosition,x:x(selectedPosition, selectedKey),width:w,top:25,bottom:h-29,selectedKey,shared,pick:chooseToken});
-    plot.replaceChildren(chart);
+    mountPreview(chart, previewPoints, axis);
   }
 
   function draw() {
     if (!current) return;
     const history = { key: HISTORY, short: 'H', name: 'Patient history', color: '#dce9d9' };
     panel.classList.toggle('is-guided', current.guided);
-    plot.setAttribute('aria-hidden', String(!current.guided));
     drawn = current.guided ? all.filter(path => path.key === current.activeKey) : all.filter(path => !hiddenKeys.has(path.key));
     const plotWidth = Math.max(260, Math.round(width || plot.clientWidth || 700));
     const axis = trajectoryAxis({
@@ -1188,7 +1215,7 @@ export function createTrajectoryMap(host, { onSelectPath, onVisibilityChange, ge
         geometry,
         axis,
         pick: chooseToken,
-        nameFor: (id) => entry(id).label,
+        preview: (chart, points) => mountPreview(chart, points, axis),
       });
     } else drawPlot(history, axis);
   }

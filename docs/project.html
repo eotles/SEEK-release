@@ -1,0 +1,108 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width,initial-scale=1">
+    <meta name="theme-color" content="#faf9f5">
+    <meta name="description" content="The SEEK study, release history, contributors, citation and terms for reusing the data, weights and code.">
+    <title>About this project · SEEK</title>
+    <link rel="icon" href="./assets/seek-mark.svg" type="image/svg+xml">
+    <link rel="stylesheet" href="./site.css">
+    <link rel="stylesheet" href="./reading.css">
+    <script src="./navigation.js" defer></script>
+  </head>
+  <body>
+    <a class="skip-link" href="#main">Skip to content</a>
+    <header class="site-header">
+      <div class="wrap nav-row">
+        <a class="brand" href="./" aria-label="SEEK home"><img src="./assets/seek-mark.svg" width="36" height="36" alt=""><span>SEEK</span></a>
+        <button class="nav-toggle" type="button" aria-controls="site-nav" aria-expanded="false" hidden>Menu</button>
+        <nav aria-label="Main navigation" id="site-nav">
+          <a href="./overview.html">About MEFMs</a>
+          <a href="./tutorial.html">Trajectory lab</a>
+          <a href="./experiments.html">Forecasts</a>
+          <a href="./contribute.html">Work with SEEK</a>
+          <details class="project-nav">
+            <summary>Resources</summary>
+            <div class="project-nav-links">
+              <a href="./dictionary.html">Token dictionary</a>
+              <a href="./#release">Release catalog</a>
+              <a href="./faq.html">FAQ</a>
+              <a href="./project.html" aria-current="page">About this project</a>
+            </div>
+          </details>
+        </nav>
+        <a class="repo-link" href="https://github.com/eotles/SEEK-release">GitHub</a>
+      </div>
+    </header>
+    <main id="main" class="reading-page wrap">
+      <header class="reading-hero">
+        <h1>About this project</h1>
+        <p>The Synthetic EHR Event Kit (SEEK) is an open research project for studying how medical event foundation models learn from sequences of patient care. It shares synthetic patient histories, a fitted tokenizer, model weights, code and benchmarks so independent teams can repeat and extend experiments.</p>
+      </header>
+      <div class="reading-layout">
+        <nav class="reading-index" aria-label="On this page">
+          <a href="#study">The first SEEK study</a>
+          <a href="#releases">Release history and plans</a>
+          <a href="#contribute">Share your work</a>
+          <a href="#contributors">People behind SEEK</a>
+          <a href="#citation">Citation and reuse</a>
+        </nav>
+        <div class="reading-body">
+          <section id="study">
+            <h2>The first SEEK study</h2>
+            <p>How does a forecast change when a model grows, sees the training records more than once, or samples more futures per patient? The v0.0.0 study compared seven checkpoints on a common synthetic cohort. It varied model size, training exposure and the number of sampled futures, then checked the forecasts against held-out outcomes.</p>
+            <p>Researchers can use the same records and benchmarks to study a different way to encode events, train a model or sample a future. The code and evaluation protocol can then be taken to a health system to test which findings carry over to its patients.</p>
+            <p><a href="https://github.com/eotles/SEEK-release/blob/be8568eec25955a95c06384465218880280324ad/manuscript/v0.0.0/SEEK-manuscript.pdf">Study manuscript</a> · <a href="https://github.com/eotles/SEEK-release/blob/4f029b199c9fee1426a1f12407962459010ea429/manuscript/v0.0.0/SEEK-supplement.pdf">Supplement</a> · <a href="./experiments.html#benchmark">Benchmark results</a></p>
+          </section>
+          <section id="releases">
+            <h2>Release history and plans</h2>
+            <dl>
+              <dt>v0.0.0 · Feasibility study</dt>
+              <dd>The December 2026 release includes four model sizes and repeated-training experiments for SEEK-M and SEEK-L. All seven checkpoints ran the packaged CPU quickstart on eFabric. <a href="./#release">Browse the release catalog</a> or read the <a href="https://github.com/eotles/SEEK-release/releases/tag/v0.0.0">v0.0.0 release notes</a>.</dd>
+              <dt>v0.1.0 · Population scale (planned)</dt>
+              <dd>The target is 118 million eligible synthetic adults, with 90% allocated to training and 10% to held-out evaluation. Plans include a newly fitted tokenizer and at least one full training pass for each model size.</dd>
+              <dt>v1.0.0 · Event representation (planned)</dt>
+              <dd>A later study will explore a richer representation of clinical events inspired by <a href="https://arxiv.org/abs/2611.15710">Curiosity-0826-4B</a>.</dd>
+            </dl>
+          </section>
+          <section id="contribute">
+            <h2>Share your work</h2>
+            <p>If this is your first contribution, start with the <a href="./quickstart.html#quickstart">CPU quickstart</a> to check your setup. The <a href="./quickstart.html#tutorial">patient tutorial</a> gives you a case and two reproducible futures for testing a change of your own.</p>
+            <p>Use a GitHub issue to report a reproducible problem or propose an experiment. For a problem report, include the release version, the command or page you used, what happened, and what you expected. For an experiment, name the comparison and the result another researcher could check.</p>
+            <p>A pull request is a place to share a code change, test, example, or documentation correction. Describe what you changed and how you checked it. A small synthetic example can make a clinical event or tokenizer edge case easier to review.</p>
+            <p><a href="https://github.com/eotles/SEEK-release/issues">GitHub issues</a> · <a href="https://github.com/eotles/SEEK-release/pulls">Pull requests</a></p>
+          </section>
+          <section id="credits">
+            <h2 id="contributors">People behind SEEK</h2>
+            <p><strong>Erkin Ötleş, MD, PhD</strong> authored the v0.0.0 study and is the named author in the release citation. The manuscript acknowledges the following people and collaborators.</p>
+            <dl>
+              <dt>Brian Patterson and Seth Hain</dt>
+              <dd>Provided feedback on SEEK.</dd>
+              <dt>Remzi Arpaci-Dusseau</dt>
+              <dd>Brought the collaboration together.</dd>
+              <dt>Jing Lan, Ming Liu and the eFabric team</dt>
+              <dd>Provided computing resources and technical guidance for model training and evaluation.</dd>
+              <dt>Colleagues at the University of Wisconsin–Madison’s College of Computing &amp; Artificial Intelligence</dt>
+              <dd>Supported the project.</dd>
+            </dl>
+            <p>SEEK was developed independently using the <a href="https://github.com/synthetichealth/synthea">Synthea simulator</a>, with methodological inspiration from <a href="https://doi.org/10.1038/s41746-024-01235-0">ETHOS</a> and <a href="https://arxiv.org/abs/2508.12104v3">Epic’s Curiosity study</a>.</p>
+            <p>The paper also records the use of OpenAI ChatGPT in development, experiment planning, debugging, preparing figures and reports, and drafting the manuscript. Ötleş takes responsibility for the scientific decisions, analyses and wording.</p>
+            <p><a href="https://github.com/eotles/SEEK-release/blob/be8568eec25955a95c06384465218880280324ad/manuscript/v0.0.0/SEEK-manuscript.pdf">Manuscript acknowledgments, page 23</a></p>
+          </section>
+          <section id="citation">
+            <h2>Citation and reuse</h2>
+            <p>For the study, cite Erkin Ötleş, <cite>SEEK: Open Medical-Event Foundation Models and a Development and Evaluation Platform for Longitudinal Clinical Forecasting</cite>, v0.0.0, December 3, 2026. If you use code, data or weights, also cite the release and identify the individual components and revisions you used.</p>
+            <p><a href="https://github.com/eotles/SEEK-release/blob/main/manuscript/v0.0.0/citation.bib">BibTeX</a> · <a href="https://github.com/eotles/SEEK-release/blob/main/CITATION.cff">Citation metadata</a> · <a href="https://github.com/eotles/SEEK-release/releases/tag/v0.0.0">Versioned release</a></p>
+            <p>The SEEK code, weights and fitted tokenizer use Apache 2.0. Erkin Ötleş and the SEEK contributors share this site, the SEEK-authored synthetic and benchmark data, and the documentation under <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>. Credit the authors, identify the release and note your modifications. Third-party software and clinical terminology retain their respective licenses.</p>
+            <p><a href="https://github.com/eotles/SEEK-release/blob/main/source/docs/release/LICENSING.md">Component licenses and attribution</a> · <a href="./lab/terminology.html">Terminology credits</a></p>
+          </section>
+        </div>
+      </div>
+    </main>
+    <footer class="site-footer"><div class="wrap">
+        <span>SEEK · Synthetic EHR Event Kit</span>
+        <nav class="footer-nav" aria-label="Project resources"><a href="./contribute.html">Work with SEEK</a><a href="./project.html">About this project</a><a href="./project.html#contribute">Contribute</a></nav>
+      </div></footer>
+  </body>
+</html>

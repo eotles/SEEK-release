@@ -22,17 +22,14 @@
           <a href="./overview.html">About MEFMs</a>
           <a href="./tutorial.html">Trajectory lab</a>
           <a href="./experiments.html">Forecasts</a>
-          <a href="./contribute.html">Use SEEK</a>
+          <a href="./contribute.html" aria-current="location">Work with SEEK</a>
           <details class="project-nav">
             <summary>Resources</summary>
             <div class="project-nav-links">
-              <a href="./quickstart.html">CPU quickstart and tutorial</a>
               <a href="./dictionary.html">Token dictionary</a>
-              <a href="./#guides">Technical guides</a>
               <a href="./#release">Release catalog</a>
               <a href="./faq.html">FAQ</a>
-              <a href="./contribute.html#contributors">Contributors</a>
-              <a href="./#references">Citation &amp; credits</a>
+              <a href="./project.html">About this project</a>
             </div>
           </details>
         </nav>
@@ -42,8 +39,9 @@
 
     <main id="main" class="reading-page wrap">
       <header class="reading-hero">
+        <a href="./contribute.html" class="guide-parent">Work with SEEK</a>
         <h1>Train and evaluate a model</h1>
-        <p>Could a model learn to predict the next event from a patient’s earlier care? Start with released health records, fit a tokenizer, train a small transformer from random weights, and measure what it learned on patients it never saw.</p>
+        <p>Could a model learn to predict the next event from a patient’s earlier care? Start with released synthetic patient records, fit a tokenizer, train a small transformer from random weights, and measure what it learned on patients it never saw.</p>
       </header>
       <div class="reading-layout">
         <nav class="reading-index" aria-label="Tutorial steps">
@@ -231,7 +229,7 @@ python "$TRAIN" --project-root "$WORK" evaluate \
     </main>
     <footer class="site-footer"><div class="wrap">
         <span>SEEK · Synthetic EHR Event Kit</span>
-        <nav class="footer-nav" aria-label="Project resources"><a href="./overview.html">About MEFMs</a><a href="./faq.html">FAQ</a><a href="./contribute.html">Contribute</a><a href="./#references">Citation &amp; credits</a></nav>
+        <nav class="footer-nav" aria-label="Project resources"><a href="./contribute.html">Work with SEEK</a><a href="./project.html">About this project</a><a href="./project.html#contribute">Contribute</a></nav>
       </div></footer>
   </body>
 </html>

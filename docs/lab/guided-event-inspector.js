@@ -1,3 +1,5 @@
+import {createMapTooltip} from './map-tooltip.js';
+
 const SVG = 'http://www.w3.org/2000/svg';
 
 function circle(x, y, radius, className) {
@@ -12,13 +14,7 @@ function circle(x, y, radius, className) {
 // An event's screen coordinates can coincide with its neighbors. Keep the full
 // sequence in record order so arrow keys and touch controls reach every event.
 export function createGuidedEventInspector(plot, detail) {
-  const tooltip = document.createElement('div');
-  tooltip.className = 'traj-event-tooltip';
-  tooltip.hidden = true;
-  tooltip.setAttribute('aria-hidden', 'true');
-  const title = document.createElement('strong');
-  const context = document.createElement('small');
-  tooltip.append(title, context);
+  const tooltip = createMapTooltip(plot);
   const previous = detail.querySelector('[data-event-previous]');
   const next = detail.querySelector('[data-event-next]');
   const selectedMark = circle(0, 0, 7, 'traj-guided-selected');
@@ -38,15 +34,9 @@ export function createGuidedEventInspector(plot, detail) {
     previewIndex = index;
     const point = points[index];
     mark(previewMark, point);
-    tooltip.hidden = !point;
-    if (!point) return;
-    title.textContent = point.event.label;
-    context.textContent = point.context;
+    if (!point) return tooltip.hide();
     const dot = nodes[index].querySelector('.traj-guided-dot').getBoundingClientRect();
-    const bounds = plot.getBoundingClientRect();
-    const center = dot.left + dot.width / 2 - bounds.left;
-    tooltip.style.left = Math.max(3, Math.min(bounds.width - tooltip.offsetWidth - 3, center - tooltip.offsetWidth / 2)) + 'px';
-    tooltip.style.top = Math.max(0, dot.top - bounds.top - tooltip.offsetHeight - 10) + 'px';
+    tooltip.show(point.event.label, point.context, dot);
   }
 
   function tabStop(index) {
@@ -100,7 +90,7 @@ export function createGuidedEventInspector(plot, detail) {
       return node;
     });
     chart.append(selectedMark, previewMark);
-    plot.replaceChildren(chart, tooltip);
+    plot.replaceChildren(chart, tooltip.element);
     detail.hidden = true;
     mark(selectedMark);
     preview(-1);

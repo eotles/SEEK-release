@@ -18,3 +18,4 @@ Coding agents: read the agent guide first. It sets up the environment, downloads
 - [Generate a trajectory](https://eotles.com/SEEK-release/lab/generate.html)
 - [Token dictionary](https://eotles.com/SEEK-release/dictionary.html)
 - [FAQ](https://eotles.com/SEEK-release/faq.html)
+- [About this project](https://eotles.com/SEEK-release/project.html): study, releases, contributors and citation

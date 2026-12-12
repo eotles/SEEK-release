@@ -21,17 +21,14 @@
       <a href="../overview.html">About MEFMs</a>
       <a href="../tutorial.html" aria-current="location">Trajectory lab</a>
       <a href="../experiments.html">Forecasts</a>
-      <a href="../contribute.html">Use SEEK</a>
+      <a href="../contribute.html">Work with SEEK</a>
       <details class="project-nav">
         <summary>Resources</summary>
         <div class="project-nav-links">
-          <a href="../quickstart.html">CPU quickstart and tutorial</a>
           <a href="../dictionary.html">Token dictionary</a>
-          <a href="../#guides">Technical guides</a>
           <a href="../#release">Release catalog</a>
           <a href="../faq.html">FAQ</a>
-          <a href="../contribute.html#contributors">Contributors</a>
-          <a href="../#references">Citation &amp; credits</a>
+          <a href="../project.html">About this project</a>
         </div>
       </details>
     </nav>
@@ -110,14 +107,14 @@
     </div>
     <section class="gen-method" aria-labelledby="generation-method">
       <h2 id="generation-method">Behind each choice</h2>
-      <div><p>The checkpoint assigns a score to each of its 1,207 tokens. A softmax at temperature 0.8 converts those scores into probabilities. The guide shows the three highest probabilities across the full vocabulary. Each decision keeps its original alternatives so you can revisit it and start a different continuation.</p>
+      <div><p>The checkpoint assigns a score to each of the 1,207 entries in its <a href="../dictionary.html">token dictionary</a>. A softmax at temperature 0.8 converts those scores into probabilities. The guide shows the three highest probabilities across the full vocabulary. Each decision keeps its original alternatives so you can revisit it and start a different continuation.</p>
       <p>The first five decisions use probabilities saved from the released checkpoint. Load the same 26.4 MB checkpoint to continue computing probabilities on your device. Generation ends at a timeline end, patient boundary, death token, or the model’s 8,192-token context limit, including the starting history. The input histories are excerpts from the <a href="https://huggingface.co/datasets/eotles/SEEK-sample/tree/4f34eed95a209ff69e13813a205e4fb46c98c21e">SEEK v0.0.0 sample</a> by Erkin Ötleş and the SEEK contributors (<a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>).</p>
       <div class="gen-source-links"><a href="../model.html">Inside the transformer</a><a href="../pipeline.html">Explore the pipeline</a><a href="./generation-paths.json" download>Download the probability tree</a></div></div>
     </section>
   </main>
   <footer class="site-footer"><div class="wrap">
         <span>SEEK · Synthetic EHR Event Kit</span>
-        <nav class="footer-nav" aria-label="Project resources"><a href="../overview.html">About MEFMs</a><a href="../faq.html">FAQ</a><a href="../contribute.html">Contribute</a><a href="../#references">Citation &amp; credits</a></nav>
+        <nav class="footer-nav" aria-label="Project resources"><a href="../contribute.html">Work with SEEK</a><a href="../project.html">About this project</a><a href="../project.html#contribute">Contribute</a></nav>
       </div></footer>
 </body>
 </html>

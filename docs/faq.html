@@ -21,17 +21,14 @@
       <a href="./overview.html">About MEFMs</a>
       <a href="./tutorial.html">Trajectory lab</a>
       <a href="./experiments.html">Forecasts</a>
-      <a href="./contribute.html">Use SEEK</a>
+      <a href="./contribute.html">Work with SEEK</a>
       <details class="project-nav">
         <summary>Resources</summary>
         <div class="project-nav-links">
-          <a href="./quickstart.html">CPU quickstart and tutorial</a>
           <a href="./dictionary.html">Token dictionary</a>
-          <a href="./#guides">Technical guides</a>
           <a href="./#release">Release catalog</a>
           <a href="./faq.html" aria-current="page">FAQ</a>
-          <a href="./contribute.html#contributors">Contributors</a>
-          <a href="./#references">Citation &amp; credits</a>
+          <a href="./project.html">About this project</a>
         </div>
       </details>
     </nav>
@@ -118,7 +115,7 @@
           <h2 id="release-title">Using the release</h2>
           <details class="faq-item">
             <summary>Which example should I try first?</summary>
-            <p>Start with the <a href="./overview.html">visual introduction to MEFMs</a>. Then follow the same patient through three clinic visits and a possible future in the <a href="./tutorial.html">trajectory lab</a>. To explore a clinical or operations question, use the <a href="./experiments.html">forecast experiments</a>. If you plan to train or evaluate a model, the <a href="./train.html">training tutorial</a> walks through the commands from synthetic records to held-out evaluation.</p>
+            <p>If you are new to MEFMs, start with the <a href="./overview.html">visual introduction</a>, then follow the same patient’s three clinic visits in the <a href="./tutorial.html?case=three-visits#trajectory-map">trajectory lab</a>. For hands-on work, <a href="./contribute.html">Work with SEEK</a> brings together the browser experiments, CPU quickstart, and training tutorial.</p>
           </details>
           <details class="faq-item">
             <summary>Which examples run live? Do I need a GPU?</summary>
@@ -126,7 +123,7 @@
           </details>
           <details class="faq-item">
             <summary>How can I compare my method with SEEK?</summary>
-            <p>Start with the released checkpoint, a frozen held-out panel, and an outcome definition. For example, change how you sample future events while keeping the patient histories, forecast horizon, and number of draws fixed. Compare both methods against the same observed outcomes. The release includes benchmark cases, task-specific comparator code, and published metrics. <a href="./pipeline.html#inventory">Find the research artifacts</a> or <a href="./contribute.html">explore ways to contribute</a>.</p>
+            <p>Start with the released checkpoint, a frozen held-out panel, and an outcome definition. For example, change how you sample future events while keeping the patient histories, forecast horizon, and number of draws fixed. Compare both methods against the same observed outcomes. The release includes benchmark cases, task-specific comparator code, and published metrics. <a href="./#release">Find the released data and models</a> or <a href="./project.html#contribute">explore ways to contribute</a>.</p>
           </details>
           <details class="faq-item" id="related-research">
             <summary>Which models, datasets and tools are related to SEEK?</summary>
@@ -136,7 +133,7 @@
           </details>
           <details class="faq-item">
             <summary>What can I reuse, and how should I credit it?</summary>
-            <p>SEEK code, model weights, and the fitted tokenizer use Apache 2.0. SEEK-authored synthetic data, benchmark data, and documentation use CC BY 4.0. Third-party terminology and mapping resources retain their own terms. Credit Erkin Ötleş and the SEEK contributors, identify the release version and source, and describe your modifications. <a href="https://github.com/eotles/SEEK-release/blob/main/source/docs/release/LICENSING.md">Component licenses and attribution</a> · <a href="./#references">Study citation</a>.</p>
+            <p>SEEK code, model weights, and the fitted tokenizer use Apache 2.0. SEEK-authored synthetic data, benchmark data, and documentation use CC BY 4.0. Third-party terminology and mapping resources retain their own terms. Credit Erkin Ötleş and the <a href="./project.html#contributors">SEEK contributors</a>, identify the release version and source, and describe your modifications. <a href="https://github.com/eotles/SEEK-release/blob/main/source/docs/release/LICENSING.md">Component licenses and attribution</a> · <a href="./project.html#citation">Study citation</a>.</p>
           </details>
         </section>
       </div>
@@ -144,7 +141,7 @@
   </main>
   <footer class="site-footer"><div class="wrap">
         <span>SEEK · Synthetic EHR Event Kit</span>
-        <nav class="footer-nav" aria-label="Project resources"><a href="./overview.html">About MEFMs</a><a href="./faq.html">FAQ</a><a href="./contribute.html">Contribute</a><a href="./#references">Citation &amp; credits</a></nav>
+        <nav class="footer-nav" aria-label="Project resources"><a href="./contribute.html">Work with SEEK</a><a href="./project.html">About this project</a><a href="./project.html#contribute">Contribute</a></nav>
       </div></footer>
 </body>
 </html>

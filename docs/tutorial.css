@@ -985,9 +985,3 @@
 .lab-background { border-top: 1px solid var(--lab-rule); padding: 1rem 0; }
 .lab-background > summary { color: var(--lab-teal); cursor: pointer; font-weight: 650; }
 .lab-background .lab-reading-sections { max-width: 71ch; margin-top: 1rem; }
-
-.lab-horizontal-axis { display: flex; flex-wrap: wrap; align-items: center; gap: .45rem .7rem; padding: .4rem clamp(1.05rem, 3vw, 2rem) .8rem; }
-.lab-horizontal-axis label { margin: 0; }
-.lab-horizontal-axis select { width: auto; max-width: 100%; min-height: 2.45rem; }
-.lab-visualizer.is-advanced .lab-horizontal-axis { padding-top: .9rem; }
-.lab-visualizer.is-advanced #advanced-map { margin-top: 0; }

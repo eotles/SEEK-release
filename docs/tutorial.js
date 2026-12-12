@@ -94,7 +94,7 @@ function runs() {
   return patient.replays.map((replay, index) => ({
     ...replay,
     key: `recorded-${index}`,
-    name: `Recorded run ${String.fromCharCode(65 + index)}`,
+    name: `Sample ${String.fromCharCode(65 + index)}`,
     source: 'recorded',
   })).concat(browserRuns.get(patient.id) || []);
 }
@@ -260,7 +260,7 @@ function refreshChoices() {
   const samples = choices.filter(choice => choice.value !== 'observed');
   fillSelect(byId('trajectory'), samples, selectedRun?.key);
   fillSelect(byId('guided-run'), samples.map(({value, label}) => ({
-    value, label: value.startsWith('recorded-') ? label.replace('Recorded run', 'Sample') : label.replace(/^L[0-9]+ · /, ''),
+    value, label: label.replace(/^L[0-9]+ · /, ''),
   })), selectedRun?.key);
   const first = byId('compare-a');
   const second = byId('compare-b');
@@ -502,7 +502,7 @@ function receiveWorker({ data }) {
       finishRun('done', `Generated ${activeRun.name.toLowerCase()} · ${activeRun.ids.length} tokens, seed ${activeRun.seed}.`);
       break;
     case 'error':
-      finishRun('error', `Couldn’t finish this run. ${data.message || 'Try again or explore a recorded run.'}`);
+      finishRun('error', `Couldn’t finish this run. ${data.message || 'Try again or explore Sample A, B or C.'}`);
       break;
   }
 }
@@ -523,7 +523,7 @@ function generate(event) {
       worker = new Worker(new URL('./lab/worker.js', import.meta.url), { type: 'module' });
       const owner = worker;
       worker.onmessage = event => { if (worker === owner) receiveWorker(event); };
-      worker.onerror = event => worker === owner && finishRun('error', `Couldn’t start model inference. ${event.message || 'The recorded runs remain available.'}`);
+      worker.onerror = event => worker === owner && finishRun('error', `Couldn’t start model inference. ${event.message || 'Samples A, B and C are available.'}`);
       worker.onmessageerror = () => worker === owner && finishRun('error', 'The inference worker stopped responding. Try generating again.');
     }
     worker.postMessage({ type: 'generate', prompt: patient.prompt, seed, temperature, maxTokens: Number(byId('length').value) });
