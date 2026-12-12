@@ -1,6 +1,6 @@
 // Token positions are true model draws. Elapsed time and clinical event spans
 // come from the same matcher used for the five patient-level estimates.
-import { mountTokenMatrix, tokenFamilies, tokenFamily } from './forecast-matrix.js';
+import { mountTokenMatrix, tokenFamilies, tokenFamily, tokensThroughHorizon } from './forecast-matrix.js';
 
 const daySeconds = 86400;
 
@@ -56,7 +56,7 @@ function prepare(patient, trace, vocabulary, tasks) {
   const allowed = new Set(tasks.map(task => task.key));
   const draws = trace.draws.map((draw, row) => {
     const length = draw.tokenIds.length;
-    if (!length || length !== draw.elapsedSeconds.length || length !== patient.runs[row].tokens) {
+    if (length !== draw.elapsedSeconds.length || length !== patient.runs[row].tokens) {
       throw new Error('Saved path length mismatch.');
     }
     const events = draw.events.filter(event => allowed.has(event.key));
@@ -64,6 +64,9 @@ function prepare(patient, trace, vocabulary, tasks) {
     for (let col = 0; col < length; col++) {
       if (!vocabulary[draw.tokenIds[col]] || !Number.isFinite(draw.elapsedSeconds[col]) || draw.elapsedSeconds[col] < 0) {
         throw new Error('Unknown token or time in saved path.');
+      }
+      if (col && draw.elapsedSeconds[col] < draw.elapsedSeconds[col - 1]) {
+        throw new Error('The token clock runs backward in this draw.');
       }
     }
     for (const event of events) {
@@ -73,7 +76,20 @@ function prepare(patient, trace, vocabulary, tasks) {
     }
     return { ...draw, events, spanAt };
   });
-  return { draws, maxLength: Math.max(...draws.map(draw => draw.tokenIds.length)) };
+  return draws;
+}
+
+function clipToHorizon(source, horizonSeconds) {
+  const draws = source.map(draw => {
+    const limit = tokensThroughHorizon(draw.elapsedSeconds, horizonSeconds);
+    return {
+      tokenIds: draw.tokenIds.slice(0, limit),
+      elapsedSeconds: draw.elapsedSeconds.slice(0, limit),
+      spanAt: draw.spanAt.slice(0, limit),
+      events: draw.events.filter(event => event.start < limit),
+    };
+  });
+  return {draws, maxLength: Math.max(0, ...draws.map(draw => draw.tokenIds.length))};
 }
 
 // Returning an update function keeps selection in this component. The caller
@@ -93,7 +109,7 @@ export function mountForecastHeatmap(host, data, loader = loadAsset, onSource = 
   root.append(state, sourceBar, body);
   host.replaceChildren(root);
 
-  let patient, horizon, seq = 0, paths = null, terms, describe, occurrences = [];
+  let patient, horizon, seq = 0, fullDraws = [], paths = null, terms, describe, occurrences = [];
   let filter = 'all', row = 0, col = 0, families = [];
   let disposeFallback, displayedRuns;
   let sourceMode = 'archive';
@@ -129,7 +145,7 @@ export function mountForecastHeatmap(host, data, loader = loadAsset, onSource = 
   }
   const chart = node('div', null, 'mh-chart');
   const matrix = mountTokenMatrix(chart, move);
-  const caption = node('p', '◆ marks an outcome within the selected horizon. Faded tokens fall after the horizon. White space follows the last token in a draw.', 'mh-caption');
+  const caption = node('p', '', 'mh-caption');
   const instructions = node('p', 'Tap the map or use its arrow keys to inspect a token. You can also enter a draw and position below.', 'mh-keys');
   instructions.id = 'mh-keys';
 
@@ -198,7 +214,7 @@ export function mountForecastHeatmap(host, data, loader = loadAsset, onSource = 
     for (const [r, draw] of paths.draws.entries()) {
       for (const event of draw.events) {
         const at = draw.elapsedSeconds[event.start];
-        if (at > 0 && at <= horizon * daySeconds && (filter === 'all' || filter === event.key)) {
+        if (at > 0 && (filter === 'all' || filter === event.key)) {
           occurrences.push({ ...event, row: r });
         }
       }
@@ -223,16 +239,22 @@ export function mountForecastHeatmap(host, data, loader = loadAsset, onSource = 
 
   function renderReadout() {
     const draw = paths.draws[row], position = col + 1;
-    readout.replaceChildren(node('p', `Draw ${row + 1} · Token ${position}`, 'mh-location'));
-    if (col >= draw.tokenIds.length) {
-      readout.append(node('h4', 'Draw ended'), node('p', `This draw ended after ${plural(draw.tokenIds.length, 'generated token')}.`));
+    if (!draw) {
+      readout.replaceChildren(node('p', 'No draws are available for this patient.'));
+      return;
+    }
+    readout.replaceChildren(node('p', 'Draw ' + (row + 1) +
+      (draw.tokenIds.length ? ' · Token ' + position : ''), 'mh-location'));
+    if (!draw.tokenIds.length) {
+      readout.append(node('h4', 'No tokens through day ' + horizon));
+      const firstTime = fullDraws[row].elapsedSeconds[0];
+      if (firstTime != null) readout.append(node('p', 'The first generated token occurs ' + approximateTime(firstTime).toLowerCase() + '.'));
     } else {
       const id = draw.tokenIds[col], { token, category } = terms[id];
       const description = describe(id, terms);
       const event = draw.spanAt[col];
       const timing = approximateTime(draw.elapsedSeconds[col]);
-      const beyond = draw.elapsedSeconds[col] > horizon * daySeconds;
-      const outcome = event && draw.elapsedSeconds[event.start] > 0 && !beyond ? labels.get(event.key) : null;
+      const outcome = event && draw.elapsedSeconds[event.start] > 0 ? labels.get(event.key) : null;
       readout.append(node('h4', description.label));
       if (description.detail && description.detail !== token) readout.append(node('p', description.detail));
       const raw = node('p', null, 'mh-token-id');
@@ -241,7 +263,6 @@ export function mountForecastHeatmap(host, data, loader = loadAsset, onSource = 
       raw.append(node('code', token), entry, node('span', category.replaceAll('_', ' ')));
       readout.append(raw);
       let detail = timing + '.';
-      if (beyond) detail += ' This position falls beyond the selected horizon.';
       if (outcome) {
         detail += ' Counts toward ' + outcome.toLowerCase() + '.';
         if (event.end > event.start) detail += ` Positions ${event.start + 1}–${event.end + 1} encode one occurrence.`;
@@ -258,11 +279,15 @@ export function mountForecastHeatmap(host, data, loader = loadAsset, onSource = 
   function move(nextRow, nextCol) {
     if (!paths) return;
     row = Math.max(0, Math.min(paths.draws.length - 1, nextRow));
-    col = Math.max(0, Math.min(paths.maxLength - 1, nextCol));
+    const length = paths.draws[row]?.tokenIds.length ?? 0;
+    col = Math.max(0, Math.min(length - 1, nextCol));
     drawSelect.value = String(row);
-    position.value = String(col + 1);
+    drawSelect.disabled = paths.draws.length === 0;
+    position.disabled = length === 0;
+    position.max = String(Math.max(1, length));
+    position.value = length ? String(col + 1) : '';
     backToken.disabled = col === 0;
-    nextToken.disabled = col === paths.maxLength - 1;
+    nextToken.disabled = col + 1 >= length;
     matrix.select(row, col);
     renderReadout();
   }
@@ -272,27 +297,31 @@ export function mountForecastHeatmap(host, data, loader = loadAsset, onSource = 
     outcomeSelect.value = key;
     if (!paths) return;
     refreshMatches();
-    matrix.update(paths, families, occurrences, horizon * daySeconds);
+    matrix.update(paths, families, occurrences);
     if (occurrences.length && key !== 'all') move(occurrences[0].row, occurrences[0].start);
     else move(row, col);
   }
 
   function render(reset) {
+    paths = clipToHorizon(fullDraws, horizon * daySeconds);
+    chart.hidden = legend.hidden = instructions.hidden = paths.maxLength === 0;
+    caption.textContent = paths.maxLength
+      ? 'Showing tokens through day ' + horizon + '. Each row stops at its last token in this window. A diamond marks the first token of a selected outcome.'
+      : 'No generated tokens fall within the ' + horizon + '-day window for any draw.';
     if (reset) {
       drawSelect.replaceChildren(...paths.draws.map((_, i) => new Option(String(i + 1), String(i))));
-      position.max = String(paths.maxLength);
     }
     refreshMatches();
     state.hidden = true; body.hidden = false;
-    matrix.update(paths, families, occurrences, horizon * daySeconds);
-    if (reset) move(occurrences[0]?.row ?? 0, occurrences[0]?.start ?? 0);
+    matrix.update(paths, families, occurrences);
+    if (reset) move(occurrences[0]?.row ?? Math.max(0, paths.draws.findIndex(draw => draw.tokenIds.length)), occurrences[0]?.start ?? 0);
     else move(row, col);
   }
 
   function accept(asset) {
     const runs = asset.runs ?? patient.runs;
     const prepared = prepare({ ...patient, runs }, asset.trace, asset.vocabulary, data.tasks);
-    paths = prepared; terms = asset.vocabulary; describe = asset.describeToken; displayedRuns = runs;
+    fullDraws = prepared; terms = asset.vocabulary; describe = asset.describeToken; displayedRuns = runs;
     families = terms.map(entry => tokenFamily(entry.category));
     sourceMode = asset.mode ?? 'archive';
     clearLocalControls(); local.open = false;

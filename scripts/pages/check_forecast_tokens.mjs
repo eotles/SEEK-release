@@ -5,7 +5,7 @@ import {access, readFile} from 'node:fs/promises';
 import {basename, join} from 'node:path';
 import {fileURLToPath} from 'node:url';
 import {parseArgs} from 'node:util';
-import {tokenFamily} from '../../docs/lab/forecast-matrix.js';
+import {createTokenAxis, tokenCellCenter, tokenFamily, tokensThroughHorizon} from '../../docs/lab/forecast-matrix.js';
 import {prepareForecasts} from '../../docs/lab/forecast-analytics.js';
 import {loadForecastTokens} from '../../docs/lab/forecast-tokens.js';
 
@@ -83,6 +83,51 @@ function outcomesFor(tokens, stamps) {
   return events;
 }
 
+function checkMatrixGeometry(draws, horizonSeconds, expectedBreakpoint) {
+  const lengths = draws.map(draw => tokensThroughHorizon(draw.elapsedSeconds, horizonSeconds));
+  const longest = Math.max(...lengths);
+  for (const width of [270, 1100]) {
+    const axis = createTokenAxis(lengths, width);
+    assert.equal(axis.maxLength, longest);
+    if (expectedBreakpoint !== undefined) assert.equal(axis.breakpoint, expectedBreakpoint);
+    assert.equal(axis.columnAt(-1), -1);
+    assert.equal(axis.columnAt(width), -1);
+    if (!longest) {
+      assert.equal(axis.columnAt(width / 2), -1);
+      continue;
+    }
+    assert.equal(axis.columnAt(axis.edge(longest)), -1);
+    if (axis.breakpoint !== null) {
+      const split = axis.breakpoint;
+      assert.ok(split > 0 && split < longest);
+      assert.ok(axis.edge(split + 1) - axis.edge(split) < axis.edge(1) - axis.edge(0));
+    }
+    // The first and last half of a cell must both map to its token, including
+    // the two cells adjacent to a scale change and positions in a dense tail.
+    for (let col = 0; col < longest; col++) {
+      const x0 = axis.edge(col), x1 = axis.edge(col + 1);
+      assert.ok(x1 > x0);
+      assert.equal(axis.columnAt(x0), col);
+      assert.equal(axis.columnAt(x0 + .25 * (x1 - x0)), col);
+      assert.equal(axis.columnAt(x1 - .25 * (x1 - x0)), col);
+    }
+    for (const [row, draw] of draws.entries()) {
+      for (const {start, end} of draw.events) {
+        if (start >= lengths[row]) continue;
+        const {x, y} = tokenCellCenter(row, start, axis);
+        assert.equal(x, (axis.edge(start) + axis.edge(start + 1)) / 2);
+        assert.equal(axis.columnAt(x), start, 'Marker must select its first token');
+        assert.equal(x, tokenCellCenter(0, start, axis).x, 'Draws must share a token axis');
+        assert.equal(y, tokenCellCenter(row, end, axis).y, 'One outcome must stay in its row');
+        if (row > 0) assert.ok(y > tokenCellCenter(row - 1, start, axis).y);
+      }
+    }
+  }
+}
+
+// ED-01 and ED-26 have a few very long in-window draws. ED-08 has many
+// similarly long draws and retains a uniform scale at the same horizon.
+const exampleBreakpoints = {'ED-01/90': 30, 'ED-26/30': 90, 'ED-08/30': null};
 let paths = 0, tokenCount = 0, eventCount = 0;
 for (const patient of raw.patients) {
   // An alternate trace directory may contain only a subset of the cohort.
@@ -97,6 +142,9 @@ for (const patient of raw.patients) {
   }
   const detail = await loadForecastTokens(patient.id);
   assert.equal(detail.draws.length, patient.draws.length);
+  for (const h of raw.horizons) {
+    checkMatrixGeometry(detail.draws, h * day, exampleBreakpoints[`${patient.id}/${h}`]);
+  }
   for (const [j, trace] of detail.draws.entries()) {
     const archived = patient.draws[j];
     const tokens = trace.tokenIds.map(id => vocabulary[id].token);
@@ -115,6 +163,16 @@ for (const patient of raw.patients) {
     assert.equal(archived.clockDays, roundDays(last));
     assert.equal(archived.coverageDays, roundDays(coverage));
     for (const h of raw.horizons) {
+      // A gap token is dated when it finishes. Ties at the cutoff are included,
+      // even when several subsequent clinical tokens share that timestamp.
+      const horizonSeconds = h * day;
+      const inWindow = stamps.filter(stamp => stamp <= horizonSeconds).length;
+      const visible = tokensThroughHorizon(trace.elapsedSeconds, horizonSeconds);
+      assert.equal(visible, inWindow, `${patient.id}, draw ${j + 1}, day ${h}`);
+      for (const {start, end} of events) {
+        assert.equal(start < visible, stamps[start] <= horizonSeconds);
+        assert.equal(end < visible, start < visible, 'Horizon cuts through an outcome');
+      }
       for (const {id} of raw.outcomes) {
         const hit = events.find(e => e.key === id && stamps[e.start] <= h * day);
         assert.deepEqual(classify(archived, id, h), {
@@ -128,4 +186,4 @@ for (const patient of raw.patients) {
     tokenCount += tokens.length;
   }
 }
-console.log(`Verified ${tokenCount} generated tokens, ${eventCount} outcome spans, all ${paths} stop reasons and all four horizons.`);
+console.log(`Verified ${tokenCount} generated tokens, ${eventCount} outcome spans, ${paths} stop reasons, and clipped matrix coordinates at all four horizons.`);

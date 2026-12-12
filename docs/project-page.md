@@ -90,7 +90,7 @@ The site includes precomputed token traces for all 32 patients. The Python build
 
 Fresh sampling reads the prefix from the pinned public benchmark, verifies the checkpoint, and samples locally with a new seed. The chart and outcome estimates switch to those same new draws. The optional Parquet reader and its license notices can be rebuilt with `bash scripts/pages/build_forecast_reader.sh`.
 
-The patient token map displays every sampled path and token position together. Each row is a draw and each column is a generated token position after discharge. Color shows the token type. Markers identify the outcomes that count within the selected follow-up window. Selecting a position reveals the token and its estimated time.
+The patient token map shows every draw through the selected prediction horizon. Each row starts at discharge. A token appears if its estimated time falls on or before the end of the window. A time-gap token that advances the draw past the horizon falls outside the window. Color identifies token type, and a diamond marks the first token of each selected outcome. Selecting a cell reveals the event and its estimated time. For a patient with an unusually long in-window draw, a labeled change of scale gives the early token positions more room. Every row uses the same scale. The original draws and their full follow-up still determine the outcome estimates.
 
 The forecast data file records patient selection, model input lengths, source revisions and hashes, independent random seeds, event definitions, and follow-up per draw. Benchmark and MEDS excerpts are adapted from the v0.0.0 release by Erkin Ötleş and the SEEK contributors under CC BY 4.0.
 

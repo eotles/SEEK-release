@@ -17,6 +17,62 @@ export function tokenFamily(category) {
 
 const left = 34, right = 8, top = 22, rowHeight = 15;
 
+// Recorded and locally generated clocks are nondecreasing. Keep events
+// exactly on the boundary, including every token that shares that time.
+export function tokensThroughHorizon(elapsedSeconds, horizonSeconds) {
+  const firstLater = elapsedSeconds.findIndex(time => time > horizonSeconds);
+  return firstLater < 0 ? elapsedSeconds.length : firstLater;
+}
+
+export function createTokenAxis(visibleLengths, width) {
+  const nonempty = visibleLengths.filter(count => count > 0).sort((a, b) => a - b);
+  const maxLength = nonempty.at(-1) ?? 0;
+  const percentile = nonempty[Math.ceil(nonempty.length * .9) - 1] ?? 0;
+  const rounded = Math.max(20, Math.ceil(percentile / 10) * 10);
+  const breakpoint = nonempty.length >= 4 && maxLength >= 3 * rounded ? rounded : null;
+  const span = Math.max(0, width - left - right);
+  const prefixWidth = span * .65;
+
+  function edge(index) {
+    if (!maxLength) return left;
+    if (index === maxLength) return left + span;
+    if (breakpoint === null) return left + index * span / maxLength;
+    if (index <= breakpoint) return left + index * prefixWidth / breakpoint;
+    return left + prefixWidth + (index - breakpoint) * (span - prefixWidth) / (maxLength - breakpoint);
+  }
+
+  function columnAt(x) {
+    if (!maxLength || x < left || x >= left + span) return -1;
+    let first = 0, last = maxLength;
+    while (last - first > 1) {
+      const middle = Math.floor((first + last) / 2);
+      if (x < edge(middle)) last = middle;
+      else first = middle;
+    }
+    return first;
+  }
+  return {maxLength, breakpoint, edge, columnAt};
+}
+
+export function tokenCellCenter(row, col, axis) {
+  return {x: (axis.edge(col) + axis.edge(col + 1)) / 2, y: top + (row + .5) * rowHeight};
+}
+
+function tickPositions(axis, wide) {
+  const {maxLength, breakpoint} = axis;
+  if (breakpoint !== null) {
+    const ticks = [0, Math.floor((breakpoint - 1) / 2), breakpoint - 1];
+    if (wide) ticks.push(Math.round((breakpoint + maxLength - 1) / 2));
+    return [...ticks, maxLength - 1];
+  }
+  const count = Math.min(maxLength, wide ? 5 : 3);
+  return Array.from({length: count}, (_, i) => Math.round((maxLength - 1) * i / Math.max(1, count - 1)));
+}
+
+function markerRadius(axis, col) {
+  return Math.max(1.8, Math.min(3.5, .4 * (axis.edge(col + 1) - axis.edge(col))));
+}
+
 export function mountTokenMatrix(plot, onSelect) {
   const canvas = document.createElement('canvas');
   canvas.tabIndex = 0;
@@ -26,92 +82,120 @@ export function mountTokenMatrix(plot, onSelect) {
   const cursor = document.createElement('span');
   cursor.className = 'mh-cursor';
   cursor.setAttribute('aria-hidden', 'true');
-  plot.append(canvas, cursor);
-  let paths, families, occurrences = [], horizonSeconds, row = 0, col = 0;
+  const scaleNote = document.createElement('p');
+  scaleNote.className = 'mh-scale-note';
+  scaleNote.hidden = true;
+  plot.append(canvas, cursor, scaleNote);
+  let paths, families, axis, occurrences = [], row = 0, col = 0;
 
-  const widthPerToken = () => (canvas.clientWidth - left - right) / paths.maxLength;
-  const xCenter = position => left + (position + .5) * widthPerToken();
   function select(r, c) {
     row = r;
     col = c;
-    if (!paths || canvas.clientWidth <= left + right) return;
-    cursor.style.left = xCenter(col) + 'px';
-    cursor.style.top = (top + row * rowHeight + 9) + 'px';
-    canvas.setAttribute('aria-label', 'All sampled draws by generated token position. Selected draw ' + (r + 1) + ', token ' + (c + 1) + '.');
+    const hasToken = paths && col >= 0 && col < (paths.draws[row]?.tokenIds.length ?? 0);
+    cursor.hidden = !hasToken;
+    canvas.setAttribute('aria-label', 'Sampled futures by token position. Draw ' + (r + 1) +
+      (hasToken ? ', token ' + (c + 1) + '.' : ', no tokens in the selected horizon.'));
+    if (!hasToken || !axis || canvas.clientWidth <= left + right) return;
+    const {x, y} = tokenCellCenter(r, c, axis);
+    cursor.style.left = x + 'px';
+    cursor.style.top = y + 'px';
   }
 
   function paint() {
-    if (!paths || canvas.clientWidth <= left + right) return;
+    if (!paths?.maxLength || canvas.clientWidth <= left + right) return;
     const width = canvas.clientWidth;
+    axis = createTokenAxis(paths.draws.map(draw => draw.tokenIds.length), width);
+    scaleNote.hidden = axis.breakpoint === null;
+    if (axis.breakpoint !== null) {
+      scaleNote.textContent = 'The dashed line follows position ' + axis.breakpoint +
+        '. Positions ' + (axis.breakpoint + 1) + '–' + axis.maxLength + ' use a narrower scale.';
+    }
     const height = top + paths.draws.length * rowHeight + 3;
     canvas.style.height = height + 'px';
     // Retain a pixel for every position even when the CSS width is smaller.
-    const ratio = Math.max(window.devicePixelRatio || 1, paths.maxLength / (width - left - right));
-    canvas.width = Math.ceil(width * ratio);
-    canvas.height = Math.ceil(height * ratio);
+    const pixelRatio = window.devicePixelRatio || 1;
+    const narrowest = axis.edge(axis.maxLength) - axis.edge(axis.maxLength - 1);
+    canvas.width = Math.ceil(width * Math.max(pixelRatio, 1 / narrowest));
+    canvas.height = Math.ceil(height * pixelRatio);
     const ctx = canvas.getContext('2d');
     if (!ctx) return;
     ctx.scale(canvas.width / width, canvas.height / height);
-    const step = widthPerToken();
     ctx.font = '11px ui-monospace, monospace';
     ctx.fillStyle = '#45595a';
     ctx.fillText('Draw', 1, 13);
-    const tickCount = width < 400 ? 3 : 5;
-    for (let tick = 0; tick < tickCount; tick++) {
-      const position = Math.round((paths.maxLength - 1) * tick / (tickCount - 1));
-      ctx.textAlign = tick === 0 ? 'left' : tick === tickCount - 1 ? 'right' : 'center';
-      ctx.fillText(String(position + 1), xCenter(position), 13);
+    for (const position of tickPositions(axis, width >= 400)) {
+      ctx.textAlign = axis.maxLength === 1 ? 'center' :
+        position === 0 ? 'left' : position === axis.maxLength - 1 ? 'right' : 'center';
+      ctx.fillText(String(position + 1), tokenCellCenter(0, position, axis).x, 13);
     }
     ctx.textAlign = 'left';
     for (const [r, draw] of paths.draws.entries()) {
       const y = top + r * rowHeight;
       ctx.fillStyle = '#45595a';
       ctx.fillText(String(r + 1).padStart(2, '0'), 4, y + 12);
-      let activeColor, inside = true;
+      let activeColor;
       for (const [c, id] of draw.tokenIds.entries()) {
         const color = families[id].color;
         if (activeColor !== color) { ctx.fillStyle = color; activeColor = color; }
-        if (inside && draw.elapsedSeconds[c] > horizonSeconds) {
-          ctx.globalAlpha = .25;
-          inside = false;
-        }
-        ctx.fillRect(left + c * step, y + 6, step + .15, 7);
+        const cellLeft = axis.edge(c);
+        const cellWidth = axis.edge(c + 1) - cellLeft;
+        const inset = cellWidth >= 5 ? .5 : 0;
+        ctx.fillRect(cellLeft + inset, y + 2.5, cellWidth - 2 * inset, 10);
       }
-      ctx.globalAlpha = 1;
     }
-    // Diamonds live above the token stripe, so even a single-token outcome
-    // stays visible without changing the color of the underlying clinical token.
+    // The two-tone diamond and the selection outline share the token's exact
+    // center. Its vertical extent stays inside this draw's band at every density.
+    if (axis.breakpoint !== null) {
+      const divider = axis.edge(axis.breakpoint);
+      ctx.strokeStyle = '#476265';
+      ctx.lineWidth = 1;
+      ctx.setLineDash([2, 3]);
+      ctx.beginPath();
+      ctx.moveTo(divider, top - 3);
+      ctx.lineTo(divider, height - 3);
+      ctx.stroke();
+      ctx.setLineDash([]);
+    }
     ctx.fillStyle = '#18313c';
+    ctx.strokeStyle = '#fff';
+    ctx.lineWidth = 1;
     ctx.beginPath();
     for (const hit of occurrences) {
-      const x = xCenter(hit.start), y = top + hit.row * rowHeight + 4;
-      ctx.moveTo(x, y - 3.3);
-      ctx.lineTo(x + 3.3, y);
-      ctx.lineTo(x, y + 3.3);
-      ctx.lineTo(x - 3.3, y);
+      const {x, y} = tokenCellCenter(hit.row, hit.start, axis);
+      const radiusX = markerRadius(axis, hit.start);
+      ctx.moveTo(x, y - 3.5);
+      ctx.lineTo(x + radiusX, y);
+      ctx.lineTo(x, y + 3.5);
+      ctx.lineTo(x - radiusX, y);
       ctx.closePath();
     }
     ctx.fill();
+    ctx.stroke();
     select(row, col);
   }
 
   new ResizeObserver(paint).observe(plot);
   canvas.addEventListener('click', event => {
-    if (!paths) return;
+    if (!paths?.maxLength) return;
     const rect = canvas.getBoundingClientRect();
     const x = event.clientX - rect.left, y = event.clientY - rect.top - top;
     const r = Math.floor(y / rowHeight);
-    if (r < 0 || r >= paths.draws.length || x < left || x > rect.width - right) return;
-    let c = Math.min(paths.maxLength - 1, Math.floor((x - left) / widthPerToken()));
-    if (y % rowHeight < 7) {
-      let distance = 5;
-      for (const hit of occurrences) {
-        if (hit.row !== r) continue;
-        const d = Math.abs(x - xCenter(hit.start));
-        if (d <= distance) { distance = d; c = hit.start; }
-      }
+    if (r < 0 || r >= paths.draws.length) return;
+    // The row label selects the draw, even when its first token falls after the horizon.
+    if (x < left) { onSelect(r, col); return; }
+    const c = axis.columnAt(x);
+    if (c < 0) return;
+    // At narrow scales a diamond can cover neighboring token cells. Only
+    // prefer its address when the pointer actually lands on its painted shape.
+    let selected = c, nearest = Infinity;
+    for (const hit of occurrences) {
+      if (hit.row !== r) continue;
+      const center = tokenCellCenter(r, hit.start, axis);
+      const distance = Math.abs(x - center.x) / (markerRadius(axis, hit.start) + .5) +
+        Math.abs(y + top - center.y) / 4;
+      if (distance <= 1 && distance < nearest) { nearest = distance; selected = hit.start; }
     }
-    onSelect(r, c);
+    if (selected < paths.draws[r].tokenIds.length) onSelect(r, selected);
   });
 
   canvas.addEventListener('keydown', event => {
@@ -126,8 +210,8 @@ export function mountTokenMatrix(plot, onSelect) {
   });
 
   return {
-    update(nextPaths, nextFamilies, nextOccurrences, nextHorizon) {
-      paths = nextPaths; families = nextFamilies; occurrences = nextOccurrences; horizonSeconds = nextHorizon;
+    update(nextPaths, nextFamilies, nextOccurrences) {
+      paths = nextPaths; families = nextFamilies; occurrences = nextOccurrences;
       paint();
     },
     select,

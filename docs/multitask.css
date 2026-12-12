@@ -79,7 +79,7 @@
   pointer-events:none; position:absolute; transform:translate(-50%,-50%); width:10px; height:11px;
   border:2px solid #132735; box-shadow:0 0 0 1.5px #fff; border-radius:1px;
 }
-.mt-workbench .mh-caption, .mt-workbench .mh-keys { color:var(--muted); font-size:.88rem; margin-top:.35rem; }
+.mt-workbench .mh-caption, .mt-workbench .mh-keys, .mt-workbench .mh-scale-note { color:var(--muted); font-size:.88rem; margin-top:.35rem; }
 .mh-locator { margin-top:1rem; border-top:1px solid var(--mt-line); padding-top:.8rem; }
 .mh-locator input {
   width:4.9rem; min-height:2.5rem; padding:.35rem .4rem; border:1px solid #8c9d98; border-radius:.35rem;

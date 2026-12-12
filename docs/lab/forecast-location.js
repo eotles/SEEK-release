@@ -1,6 +1,6 @@
 // Carry selections between the two forecast pages and keep saved URLs reproducible.
 export function syncForecastLinks() {
-  for (const link of document.querySelectorAll('.forecast-switch a, [data-forecast-crosslink]')) {
+  for (const link of document.querySelectorAll('[data-forecast-crosslink]')) {
     link.search = window.location.search;
   }
 }

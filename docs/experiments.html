@@ -22,11 +22,17 @@
     <nav aria-label="Main navigation" id="site-nav">
       <a href="./overview.html">About MEFMs</a>
       <a href="./tutorial.html">Trajectory lab</a>
-      <a href="./experiments.html" aria-current="page">Forecasts</a>
+      <details class="nav-disclosure forecast-nav" name="site-sections">
+        <summary>Forecasts</summary>
+        <div class="nav-disclosure-links">
+          <a href="./experiments.html" aria-current="page" data-forecast-crosslink>Patient outcomes</a>
+          <a href="./population.html" data-forecast-crosslink>Population workload</a>
+        </div>
+      </details>
       <a href="./contribute.html">Work with SEEK</a>
-      <details class="project-nav">
+      <details class="nav-disclosure project-nav" name="site-sections">
         <summary>Resources</summary>
-        <div class="project-nav-links">
+        <div class="nav-disclosure-links project-nav-links">
           <a href="./dictionary.html">Token dictionary</a>
           <a href="./#release">Release catalog</a>
           <a href="./faq.html">FAQ</a>
@@ -41,15 +47,12 @@
       <h1>Patient outcomes<span>.</span></h1>
       <p>After an emergency visit, how often might this patient return or need hospital care? Choose a patient and a time window to compare 32 possible futures with their recorded outcome.</p>
     </header>
-    <nav class="forecast-switch" aria-label="Forecast experiments">
-      <a href="./experiments.html" aria-current="page">Patient outcomes</a>
-      <a href="./population.html" data-forecast-crosslink>Population workload</a>
-    </nav>
     <p id="forecast-status" role="status" hidden></p>
     <p id="population" data-moved-section><a href="./population.html">Open the population workload forecast</a>.</p>
     <section id="patient" class="forecast-panel" data-forecast-view aria-label="Patient outcomes">
       <p>For example, Patient 08 has a clinic visit within 30 days in 5 of 26 futures with a known outcome (19%). The other six futures end early. Enable JavaScript to change the patient or window, or read the <a href="#methods">forecast methods</a>.</p>
     </section>
+    <p class="forecast-related">How many visits could these patients make collectively? <a href="./population.html" data-forecast-crosslink>Explore the population workload forecast</a>.</p>
     <section id="benchmark" class="benchmark-block" aria-labelledby="benchmark-title">
       <div class="benchmark-heading">
         <div><h2 id="benchmark-title">How does SEEK-T compare with a task-specific model?</h2></div>
@@ -73,7 +76,7 @@
       <div>
         <p>These are the first 32 patients from the release’s held-out emergency discharge panel. SEEK-T reads up to 1,024 tokens of history through discharge and samples 32 futures per patient. Each future can answer several questions. The observed outcomes come from that patient’s subsequent synthetic record.</p>
         <p>For each outcome, count the futures containing the event within the chosen window and divide by the futures with a known answer. An event counts as soon as it happens. A future that ends early without the event can leave the answer unknown. The displayed range assigns unresolved futures first to absence, then to presence.</p>
-        <p>Each time-gap token represents an interval. The forecast assigns that interval its representative duration. Sampling stops at 90 model days, a terminal token, or 512 new tokens. Death closes the record. The <a href="./population.html#methods" data-forecast-crosslink>population workload calculation</a> uses the same futures to count visits across patients.</p>
+        <p>Each time-gap token represents an interval. The forecast assigns that interval its representative duration. Sampling stops at 90 model days, a terminal token, or 512 new tokens. Death closes the record.</p>
         <p class="forecast-links"><a id="cohort-source" href="https://huggingface.co/datasets/eotles/SEEK-benchmark/tree/c35602bae8b157ebc80a72067b80d502ff0927be">Held-out cases</a><a href="https://huggingface.co/eotles/SEEK-T/tree/d5e67b579b183d9dfe422e2ab265de6890014d84">SEEK-T checkpoint</a><a href="./lab/forecast-samples.json" download>Download sampled events</a><a href="https://github.com/eotles/SEEK-release/blob/main/docs/project-page.md#forecast-experiments">Reproduce the forecast experiments</a></p>
       </div>
     </section>

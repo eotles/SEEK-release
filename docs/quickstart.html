@@ -21,11 +21,17 @@
         <nav aria-label="Main navigation" id="site-nav">
           <a href="./overview.html">About MEFMs</a>
           <a href="./tutorial.html">Trajectory lab</a>
-          <a href="./experiments.html">Forecasts</a>
+          <details class="nav-disclosure forecast-nav" name="site-sections">
+            <summary>Forecasts</summary>
+            <div class="nav-disclosure-links">
+              <a href="./experiments.html">Patient outcomes</a>
+              <a href="./population.html">Population workload</a>
+            </div>
+          </details>
           <a href="./contribute.html" aria-current="location">Work with SEEK</a>
-          <details class="project-nav">
+          <details class="nav-disclosure project-nav" name="site-sections">
             <summary>Resources</summary>
-            <div class="project-nav-links">
+            <div class="nav-disclosure-links project-nav-links">
               <a href="./dictionary.html">Token dictionary</a>
               <a href="./#release">Release catalog</a>
               <a href="./faq.html">FAQ</a>

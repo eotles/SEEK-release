@@ -3,10 +3,7 @@
 .forecast-heading h1, .benchmark-heading h2, .forecast-methods h2 { font:400 clamp(3.1rem,6.5vw,5.5rem)/1.04 var(--serif); letter-spacing:-.055em; margin:0; }
 .forecast-heading h1 span { color:var(--teal); }
 .forecast-heading p, .benchmark-heading > p { color:var(--muted); font-size:clamp(1rem,1.6vw,1.16rem); max-width:62ch; margin:.85rem 0 0; }
-.forecast-switch { display:flex; gap:.3rem; max-width:max-content; border:1px solid #aabfb4; background:#f0f4ed; padding:.28rem; border-radius:.5rem; margin:0 0 1.7rem; }
-.forecast-switch a { color:#335653; padding:.55rem 1rem; border:1px solid transparent; border-radius:.3rem; font-weight:650; text-decoration:none; }
-.forecast-switch a:hover { color:var(--teal); background:#e0eae3; }
-.forecast-switch a[aria-current="page"] { color:#fff; background:#214f4c; border-color:#214f4c; }
+.forecast-related { margin:1.5rem 0 0; color:var(--muted); }
 .forecast-panel { min-width:0; scroll-margin-top:1rem; }
 .benchmark-block { border-block:1px solid var(--rule); margin-top:clamp(2.4rem,5vw,4.2rem); padding:clamp(1.6rem,3.6vw,2.9rem) 0; }
 .benchmark-heading, .forecast-methods { display:grid; grid-template-columns:minmax(0,.85fr) minmax(0,1fr); column-gap:clamp(1.5rem,5vw,5rem); align-items:start; }
@@ -33,6 +30,5 @@
   .forecast-heading h1 { font-size:clamp(2.65rem,8vw,3.8rem); }
   .benchmark-scroll table { min-width:35rem; }
 }
-@media(max-width:28rem) { .forecast-switch { width:100%; max-width:none; }.forecast-switch a{flex:1; text-align:center; padding:.55rem .25rem; font-size:.94rem;} }
 
 [data-moved-section]:not(:target) { display:none; }

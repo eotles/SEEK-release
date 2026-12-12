@@ -135,7 +135,6 @@ export function mountMultitask(host, data, initialPatientId) {
       observed: classify(patient.observed, task.key, horizon),
     }));
     const n = selectedRuns.length;
-    let anyUnknown = false;
     const profile = patientProfiles[patient.sourceCaseId];
     caseNote.replaceChildren();
     if (profile) {
@@ -151,7 +150,6 @@ export function mountMultitask(host, data, initialPatientId) {
     for (const { task, runs, observed } of scored) {
       const hits = runs.filter(result => result.status === 'present').length;
       const unknown = runs.filter(result => result.status === 'unknown').length;
-      anyUnknown ||= unknown > 0;
       const known = n - unknown;
       const estimate = percent(hits, known);
       const row = tbody.insertRow();
@@ -187,10 +185,9 @@ export function mountMultitask(host, data, initialPatientId) {
         actual.append(el('small', dayText(observed.hitDay), 'mt-support'));
       }
     }
-    countsNote.textContent = (fresh ? 'New browser sample (seed ' + localSource.seed + '). ' : '') +
-      'All outcomes use the same ' + n + ' draws. ' + (anyUnknown
-      ? 'Percentages use draws with known outcomes. The range shows the limits if every unresolved draw lacked or contained the event.'
-      : 'The observed column follows one synthetic patient record.');
+    countsNote.textContent = fresh
+      ? 'All outcomes use the same ' + n + ' new draws (seed ' + localSource.seed + ').'
+      : 'All outcomes use the same ' + n + ' draws for ' + patient.label + '.';
     if (updateMap) heatmap.update(patient, horizon);
     if (announce) live.textContent = caption.textContent;
   }
