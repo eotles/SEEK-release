@@ -1,7 +1,6 @@
 import {createTrajectoryMap} from './lab/trajectory-map.js';
 import {loadEmbeddingSpace, compareAlignedTokens} from './lab/embedding-space.js';
 import {createTokenLookup} from './lab/token-lookup.js';
-import {mountDictionary} from './lab/dictionary-view.js';
 import * as decoder from './lab/decode.js';
 
 const byId = id => document.getElementById(id);
@@ -15,6 +14,7 @@ const textNode = (tag, text, className) => {
 let release;
 let decodeEvents;
 let describeToken;
+let lookup;
 let patient;
 let selectedRun;
 let trajectoryMap;
@@ -128,7 +128,7 @@ function renderTokens(element, ids, prefix = []) {
     const row = document.createElement('li');
     row.className = 'lab-token';
     const link = textNode('a', `ID ${token.id} · ${token.token}`);
-    link.href = '#token-' + token.id;
+    link.href = './dictionary.html#token-' + token.id;
     const code = textNode('code');
     code.replaceChildren(link);
     row.append(textNode('span', token.label), code);
@@ -178,6 +178,7 @@ function stopPlayback() {
 }
 
 function updateMap() {
+  if (!trajectoryMap || byId('advanced-pane').hidden) return;
   const comparing = !byId('compare-view').hidden;
   trajectoryMap.update({
     caseId: patient.id,
@@ -204,7 +205,67 @@ function chooseMapPath(key) {
   }
 }
 
+// The overview groups decoded events into visits. Time between visits stays with
+// the visit it precedes. The disclosure retains every event in original order.
+function drawGuidedTimeline(events) {
+  const list = byId('guided-timeline');
+  const rows = [];
+  function addStop(title, gap, detail) {
+    const row = document.createElement('li');
+    if (gap) row.append(textNode('span', gap, 'lab-gap'));
+    row.append(textNode('strong', title));
+    if (detail) row.append(textNode('span', detail, 'lab-visit-detail'));
+    rows.push(row);
+  }
+  let visit = null;
+  let pending = [];
+  const clinical = event => ['chief_complaint', 'diagnosis', 'medication', 'procedure', 'numeric_lab'].includes(event.category);
+  function finishVisit() {
+    if (!visit) return;
+    addStop(visit.title, visit.gap, visit.events.find(clinical)?.label);
+    visit = null;
+  }
+  function finishPending() {
+    if (!pending.length) return;
+    const first = pending.find(clinical) || pending[0];
+    addStop(first.label);
+    pending = [];
+  }
+  const history = decodeEvents(patient.prompt, release.vocabulary);
+  const boundary = history.filter(event => ['encounter_start', 'encounter_end'].includes(event.category)).at(-1);
+  if (events.length && boundary?.category === 'encounter_start' && events[0].category !== 'encounter_start') {
+    visit = {title: boundary.label.replace(/ begins$/, ' continues'), events: []};
+  }
+  for (const event of events) {
+    if (event.category === 'encounter_start') {
+      finishVisit();
+      const gap = pending.at(-1)?.category === 'time' ? pending.pop().label : '';
+      finishPending();
+      visit = {title: event.label.replace(/ begins$/, ''), gap, events: []};
+    } else if (visit) {
+      visit.events.push(event);
+      if (event.category === 'encounter_end') finishVisit();
+    } else {
+      pending.push(event);
+    }
+  }
+  finishVisit();
+  finishPending();
+  if (!rows.length) rows.push(textNode('li', 'Waiting for the first sampled event…'));
+  list.replaceChildren(...rows);
+  const live = selectedRun.source === 'browser';
+  byId('guided-source').textContent = live
+    ? 'This trajectory comes from SEEK-T running in your browser. Events are grouped by visit.'
+    : 'SEEK-T sampled this trajectory in advance. Events are grouped by visit.';
+  byId('guided-detail-label').textContent = events.length ? `Read the full sequence (${events.length} ${events.length === 1 ? 'event' : 'events'})` : 'Full event sequence';
+  renderEvents(byId('guided-events'), events, 'No events yet.');
+}
+
 function drawPlayer() {
+  if (byId('advanced-pane').hidden) {
+    drawGuidedTimeline(continuationEvents(selectedRun.ids));
+    return;
+  }
   updateMap();
   const ids = selectedRun.ids.slice(0, revealed);
   const total = selectedRun.ids.length;
@@ -242,7 +303,11 @@ function selectRun(key) {
 function refreshChoices() {
   const all = paths();
   const choices = all.map(path => ({ value: path.key, label: path.source === 'browser' ? `${path.short} · ${path.name} · seed ${path.seed}` : path.name }));
-  fillSelect(byId('trajectory'), choices.filter(choice => choice.value !== 'observed'), selectedRun?.key);
+  const samples = choices.filter(choice => choice.value !== 'observed');
+  fillSelect(byId('trajectory'), samples, selectedRun?.key);
+  fillSelect(byId('guided-run'), samples.map(({value, label}) => ({
+    value, label: value.startsWith('recorded-') ? label.replace('Recorded run', 'Sample') : label.replace(/^L[0-9]+ · /, ''),
+  })), selectedRun?.key);
   const first = byId('compare-a');
   const second = byId('compare-b');
   fillSelect(first, choices, first.value);
@@ -306,7 +371,7 @@ function compare() {
         updateMap();
       }
       if (trajectoryMap.inspectToken(first.key, patient.prompt.length + index + 1)) {
-        const host = byId('trajectory-map');
+        const host = byId('advanced-map');
         host.focus({preventScroll: true});
         host.scrollIntoView({block: 'start'});
       }
@@ -373,7 +438,9 @@ function showPatient(id) {
   byId('prompt-length').textContent = `${patient.prompt.length} tokens`;
   const history = decodeEvents(patient.prompt, release.vocabulary);
   const visits = history.filter(event => event.category === 'encounter_start').length;
-  byId('history-summary').textContent = `Read the shared history · ${visits} ${visits === 1 ? 'visit' : 'visits'}`;
+  byId('history-summary').textContent = `Read the recorded events (${visits} ${visits === 1 ? 'visit' : 'visits'})`;
+  byId('history-summary').parentElement.open = false;
+  byId('guided-detail-label').parentElement.open = false;
   renderEvents(byId('shared-history'), history, 'No history events.');
   renderEvents(byId('history-events'), history.slice(-5), 'No history events.');
   renderTokens(byId('history-tokens'), patient.prompt);
@@ -406,18 +473,18 @@ function togglePlayback() {
 function setBusy(busy) {
   for (const id of ['seed', 'length', 'generate']) byId(id).disabled = busy;
   byId('cancel').hidden = !busy;
-  byId('generate').textContent = busy ? 'Running SEEK-T…' : weightsReady ? 'Generate trajectory' : 'Load SEEK-T and generate';
+  byId('generate').textContent = busy ? 'Generating trajectory…' : 'Generate a new trajectory';
   byId('download-note').textContent = weightsReady ? 'Checkpoint loaded in this browser tab.' : 'First run downloads about 26.4 MB of model weights.';
   if (!busy) byId('load-progress').hidden = true;
 }
 
 function viewOutputLink(run) {
-  const a = textNode('a', `Inspect ${run.short}`);
-  a.href = '#output-heading';
+  const a = textNode('a', 'View this trajectory');
+  a.href = '#guided-heading';
   a.addEventListener('click', () => {
     if (patient.id !== run.caseId) { byId('patient').value = run.caseId; showPatient(run.caseId); }
     setVisibility(run.key, true);
-    byId('model-io').open = true;
+    setMode(false);
     selectRun(run.key);
     showView(false);
   });
@@ -445,7 +512,8 @@ function finishRun(reason, message) {
     if (!byId('compare-view').hidden) compare();
   }
   const status = byId('run-status');
-  status.textContent = message;
+  const origin = release.cases.find(item => item.id === run.caseId);
+  status.textContent = patient.id === run.caseId ? message : `${origin.title} · ${message}`;
   if (run.ids.length) status.append(document.createTextNode(' '), viewOutputLink(run));
 }
 
@@ -468,7 +536,7 @@ function receiveWorker({ data }) {
     case 'token':
       activeRun.ids.push(data.id);
       saveCase(activeRun.caseId);
-      status.textContent = `Sampling ${activeRun.short} for ${activeRun.caseId} · token ${activeRun.ids.length} of up to ${byId('length').value}…`;
+      status.textContent = `Sampling ${activeRun.name.toLowerCase()} · token ${activeRun.ids.length} of up to ${byId('length').value}…`;
       if (patient.id !== activeRun.caseId) break;
       if (selectedRun.key === activeRun.key) { revealed = activeRun.ids.length; drawPlayer(); }
       if (!byId('compare-view').hidden) compare();
@@ -476,7 +544,7 @@ function receiveWorker({ data }) {
       break;
     case 'done':
       weightsReady = true;
-      finishRun('done', `Generated ${activeRun.short} for ${activeRun.caseId} · ${activeRun.ids.length} tokens, seed ${activeRun.seed}.`);
+      finishRun('done', `Generated ${activeRun.name.toLowerCase()} · ${activeRun.ids.length} tokens, seed ${activeRun.seed}.`);
       break;
     case 'error':
       finishRun('error', `Couldn’t finish this run. ${data.message || 'Try again or explore a recorded run.'}`);
@@ -511,6 +579,9 @@ function generate(event) {
 
 function attachControls() {
   byId('patient').addEventListener('change', event => showPatient(event.target.value));
+  byId('guided-run').addEventListener('change', event => selectRun(event.target.value));
+  byId('guided-mode').addEventListener('click', () => setMode(false));
+  byId('advanced-mode').addEventListener('click', () => setMode(true));
   byId('trajectory').addEventListener('change', event => {
     const key = event.target.value;
     if (hiddenPaths.get(patient.id).has(key)) setVisibility(key, true);
@@ -528,6 +599,27 @@ function attachControls() {
   window.addEventListener('pagehide', () => { stopPlayback(); if (activeRun) finishRun('stopped', 'Stopped when leaving the lab.'); });
 }
 
+function setMode(advanced) {
+  stopPlayback();
+  byId('guided-pane').hidden = advanced;
+  byId('advanced-pane').hidden = !advanced;
+  byId('guided-mode').setAttribute('aria-pressed', String(!advanced));
+  byId('advanced-mode').setAttribute('aria-pressed', String(advanced));
+  byId('trajectory-map').classList.toggle('is-advanced', advanced);
+  if (advanced && !trajectoryMap) {
+    trajectoryMap = createTrajectoryMap(byId('advanced-map'), {
+      onSelectPath: chooseMapPath, onVisibilityChange: setVisibility, lookup,
+    });
+    loadEmbeddingSpace(release, space => {
+      geometry = space;
+      trajectoryMap.setGeometry(space);
+      if (!byId('compare-view').hidden) compare();
+    }).catch(() => trajectoryMap.setGeometry(null));
+  }
+  drawPlayer();
+  if (advanced && !byId('compare-view').hidden) compare();
+}
+
 async function boot() {
   const state = byId('boot-state');
   try {
@@ -539,25 +631,23 @@ async function boot() {
     const [cases, fitted] = await Promise.allSettled([jsonAsset('cases.json'), jsonAsset('tokenizer-lookup.json')]);
     if (cases.status === 'rejected') throw cases.reason;
     release = cases.value;
-    let lookup;
-    try {
-      if (fitted.status === 'rejected') throw fitted.reason;
-      lookup = createTokenLookup(release.vocabulary, fitted.value);
-    } catch {
-      byId('dict-status').textContent = 'The fitted token dictionary could not be loaded. Reload the page to try again.';
+    if (fitted.status === 'fulfilled') {
+      try { lookup = createTokenLookup(release.vocabulary, fitted.value); }
+      catch { /* The released vocabulary also supports event decoding. */ }
     }
     decodeEvents = lookup ? lookup.decode : decoder.decodeEvents;
     describeToken = lookup ? lookup.byId : decoder.describeToken;
     restoreCases();
-    trajectoryMap = createTrajectoryMap(byId('trajectory-map'), {onSelectPath: chooseMapPath, onVisibilityChange: setVisibility, lookup});
     fillSelect(byId('patient'), release.cases.map(c => ({ value: c.id, label: c.title })));
     const params = new URLSearchParams(window.location.search);
-    const startCase = release.cases.find(example => example.id === params.get('case')) || release.cases[0];
+    const startCase = release.cases.find(example => example.id === params.get('case'))
+      || release.cases.find(example => example.id === 'three-visits') || release.cases[0];
     byId('patient').value = startCase.id;
     showPatient(startCase.id);
     attachControls();
     state.hidden = true;
     byId('workspace').hidden = false;
+    if (params.has('layout') || params.get('compare') === 'rejoin') setMode(true);
     if (params.get('compare') === 'rejoin') {
       setVisibility('recorded-0', true);
       setVisibility('recorded-1', true);
@@ -565,24 +655,21 @@ async function boot() {
       showView(true);
       const {firstMatch} = compareAlignedTokens(startCase.replays[0].ids, startCase.replays[1].ids);
       if (firstMatch !== null) trajectoryMap.inspectToken('recorded-0', startCase.prompt.length + firstMatch + 1);
-      if (window.location.hash === '#trajectory-map') byId('trajectory-map').scrollIntoView();
     }
     function revealDetailsLink() {
       const target = document.getElementById(window.location.hash.slice(1));
-      if (!target?.closest('#model-io') || target.id === 'model-io') return;
-      for (let node = target; node; node = node.parentElement) if (node.tagName === 'DETAILS') node.open = true;
+      if (!target) return;
+      if (target.id === 'guided-heading') setMode(false);
+      if (target.closest('#advanced-pane')) setMode(true);
+      for (let node = target; node; node = node.parentElement) {
+        if (node.tagName === 'DETAILS') node.open = true;
+      }
       if (target.closest('#compare-view') || target.id === 'view-compare') showView(true);
       else if (target.closest('#single-view') || target.id === 'view-one') showView(false);
       target.scrollIntoView({block: 'start'});
     }
     window.addEventListener('hashchange', revealDetailsLink);
     revealDetailsLink();
-    if (lookup) mountDictionary(lookup, lookup.byToken('LOINC//4544-3')?.id);
-    loadEmbeddingSpace(release, space => {
-      geometry = space;
-      trajectoryMap.setGeometry(space);
-      if (!byId('compare-view').hidden) compare();
-    }).catch(() => trajectoryMap.setGeometry(null));
   } catch (error) {
     const retry = textNode('button', 'Retry');
     retry.type = 'button';

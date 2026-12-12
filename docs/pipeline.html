@@ -7,13 +7,26 @@
   <script type="module" src="./lab/pipeline-guide.js"></script>  <script src="./navigation.js" defer></script>
   </head><body>
 <a class="skip-link" href="#main">Skip to content</a>
-<header class="site-header"><div class="wrap nav-row"><a class="brand" href="./" aria-label="SEEK home"><img src="./assets/seek-mark.svg" width="36" height="36" alt=""><span>SEEK</span></a><nav aria-label="Main navigation">
-          <a href="./overview.html">About MEFMs</a>
-          <a href="./contribute.html">Use SEEK</a>
-          <a href="./tutorial.html">Trajectory lab</a>
-          <a href="./experiments.html">Forecasts</a>
-          <details class="project-nav"><summary>Project</summary><div class="project-nav-links"><a href="./#guides" aria-current="location">Technical guides</a><a href="./#release">Release catalog</a><a href="./faq.html">FAQ</a><a href="./contribute.html#contributors">Contributors</a><a href="./#references">Citation &amp; credits</a></div></details>
-        </nav><a class="repo-link" href="https://github.com/eotles/SEEK-release">GitHub</a></div></header>
+<header class="site-header"><div class="wrap nav-row"><a class="brand" href="./" aria-label="SEEK home"><img src="./assets/seek-mark.svg" width="36" height="36" alt=""><span>SEEK</span></a><button class="nav-toggle" type="button" aria-controls="site-nav" aria-expanded="false" hidden>Menu</button>
+    <nav aria-label="Main navigation" id="site-nav">
+      <a href="./overview.html">About MEFMs</a>
+      <a href="./tutorial.html">Trajectory lab</a>
+      <a href="./generation.html">Generate a trajectory</a>
+      <a href="./experiments.html">Forecasts</a>
+      <a href="./contribute.html">Use SEEK</a>
+      <details class="project-nav">
+        <summary>Resources</summary>
+        <div class="project-nav-links">
+          <a href="./quickstart.html">CPU quickstart</a>
+          <a href="./dictionary.html">Token dictionary</a>
+          <a href="./#guides">Technical guides</a>
+          <a href="./#release">Release catalog</a>
+          <a href="./faq.html">FAQ</a>
+          <a href="./contribute.html#contributors">Contributors</a>
+          <a href="./#references">Citation &amp; credits</a>
+        </div>
+      </details>
+    </nav><a class="repo-link" href="https://github.com/eotles/SEEK-release">GitHub</a></div></header>
 <main id="main">
   <header class="pipe-hero wrap"><p class="pipe-overline">The release pipeline · v0.0.0</p>
     <h1>From patient histories <br>to <em>tested forecasts.</em></h1>
@@ -52,7 +65,7 @@
       <div class="chapter-copy"><p class="chapter-output">Fitted tokenizer</p><h2 id="title-encode">How does a visit become a sequence?</h2><p>A token is one entry in the model’s vocabulary. The tokenizer reads the structured record in order and looks up a number for each detail. It can encode a time gap or a piece of a medical code as well as the start or end of a visit.</p>
         <p class="chapter-asset">In this checkup, the model reads 245, then 237, then 7, then 244. A visit with a diagnosis, prescription, or test result takes more tokens. The same dictionary is used for every patient.</p><div class="chapter-links"><a href="https://huggingface.co/datasets/eotles/SEEK-dataset/tree/e70707c4d36dce21dd1c780c650ff627972010de/tokenizer">Fitted tokenizer</a>
 <a href="https://github.com/eotles/SEEK-release/tree/94e754792d1503dbf09ead0832edd0220b274259/source/src/seek/tokenization">Tokenizer source</a>
-<a href="./tutorial.html#token-dictionary">Token dictionary</a></div></div>
+<a href="./dictionary.html">Token dictionary</a></div></div>
       <div class="chapter-visual"><figure class="stage-figure tokens-figure"><figcaption id="checkup-example">A checkup in a sampled future</figcaption>
         <table class="token-example" aria-labelledby="checkup-example"><thead><tr><th scope="col">What the record says, in order</th><th scope="col">Token ID</th></tr></thead>
           <tbody><tr><td>A wellness visit begins</td><td>245</td></tr><tr><td>The specialty is general practice</td><td>237</td></tr><tr><td>15 minutes to under an hour pass</td><td>7</td></tr><tr><td>The wellness visit ends</td><td>244</td></tr></tbody>
@@ -69,7 +82,7 @@
       <div class="chapter-copy"><p class="chapter-output">Conditional generation</p><h2 id="title-sample">Continue a patient history</h2><p>Choose a point in a record and give the history through that point to the model. Draw a token from its predicted probabilities, append it and run the model again. Repeating the process from the same record produces alternative futures.</p>
         <p class="chapter-asset">Try making the next-token choice yourself, or use the trajectory lab to compare recorded and live runs.</p><div class="chapter-links"><a href="./generation.html">Choose the next token</a>
 <a href="./tutorial.html">Trajectory lab</a>
-<a href="https://github.com/eotles/SEEK-release#run-seek-t-on-a-synthetic-patient">CPU inference quickstart</a></div></div>
+<a href="./quickstart.html">CPU inference quickstart</a></div></div>
       <div class="chapter-visual"><figure class="stage-figure sample-figure"><figcaption>One history, three sampled continuations</figcaption><img src="./assets/trajectories.svg" width="560" height="265" alt="Three possible futures branch from one shared patient history. The paths are schematic."></figure></div>
     </section>
     <section class="chapter" id="evaluate" aria-labelledby="title-evaluate">
@@ -94,7 +107,7 @@
 <a href="https://github.com/eotles/SEEK-release/tree/94e754792d1503dbf09ead0832edd0220b274259/source/src/seek/tokenization">Tokenizer source</a></div></li>
 <li><div><h3>Model weights</h3><p>Choose a checkpoint or train from a released configuration.</p></div><div class="chapter-links"><a href="./#release">Seven checkpoints</a>
 <a href="https://github.com/eotles/SEEK-release/tree/94e754792d1503dbf09ead0832edd0220b274259/source/src/seek/training">Training source</a></div></li>
-<li><div><h3>Sampled futures</h3><p>Run locally and change how you sample.</p></div><div class="chapter-links"><a href="https://github.com/eotles/SEEK-release#run-seek-t-on-a-synthetic-patient">Consumer quickstart</a>
+<li><div><h3>Sampled futures</h3><p>Run locally and change how you sample.</p></div><div class="chapter-links"><a href="./quickstart.html">Consumer quickstart</a>
 <a href="https://github.com/eotles/SEEK-release/tree/94e754792d1503dbf09ead0832edd0220b274259/source/src/seek/inference">Inference source</a></div></li>
 <li><div><h3>Benchmark results</h3><p>Compare methods on the same cases and outcomes.</p></div><div class="chapter-links"><a href="https://huggingface.co/datasets/eotles/SEEK-benchmark/tree/c35602bae8b157ebc80a72067b80d502ff0927be">Benchmark</a>
 <a href="https://huggingface.co/datasets/eotles/SEEK-results/tree/b5334e97258e9b9acf3cf4fa5a2781b209c0493d">Aggregate results</a>

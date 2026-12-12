@@ -15,13 +15,26 @@
   <a class="skip-link" href="#main">Skip to content</a>
   <header class="site-header"><div class="wrap nav-row">
     <a class="brand" href="./" aria-label="SEEK home"><img src="./assets/seek-mark.svg" width="36" height="36" alt=""><span>SEEK</span></a>
-    <nav aria-label="Main navigation">
-          <a href="./overview.html">About MEFMs</a>
-          <a href="./contribute.html">Use SEEK</a>
-          <a href="./tutorial.html">Trajectory lab</a>
-          <a href="./experiments.html">Forecasts</a>
-          <details class="project-nav"><summary>Project</summary><div class="project-nav-links"><a href="./#guides">Technical guides</a><a href="./#release">Release catalog</a><a href="./faq.html" aria-current="page">FAQ</a><a href="./contribute.html#contributors">Contributors</a><a href="./#references">Citation &amp; credits</a></div></details>
-        </nav>
+    <button class="nav-toggle" type="button" aria-controls="site-nav" aria-expanded="false" hidden>Menu</button>
+    <nav aria-label="Main navigation" id="site-nav">
+      <a href="./overview.html">About MEFMs</a>
+      <a href="./tutorial.html">Trajectory lab</a>
+      <a href="./generation.html">Generate a trajectory</a>
+      <a href="./experiments.html">Forecasts</a>
+      <a href="./contribute.html">Use SEEK</a>
+      <details class="project-nav">
+        <summary>Resources</summary>
+        <div class="project-nav-links">
+          <a href="./quickstart.html">CPU quickstart</a>
+          <a href="./dictionary.html">Token dictionary</a>
+          <a href="./#guides">Technical guides</a>
+          <a href="./#release">Release catalog</a>
+          <a href="./faq.html" aria-current="page">FAQ</a>
+          <a href="./contribute.html#contributors">Contributors</a>
+          <a href="./#references">Citation &amp; credits</a>
+        </div>
+      </details>
+    </nav>
     <a class="repo-link" href="https://github.com/eotles/SEEK-release">GitHub</a>
   </div></header>
 
@@ -58,7 +71,7 @@
           </details>
           <details class="faq-item">
             <summary>Why does one clinical event sometimes take several tokens?</summary>
-            <p>A measurement can use one token for the test and another for the value range. A diagnosis can span several code fragments. In the trajectory lab, stepping by event moves between decoded groups, while stepping by token shows the individual pieces. Search by token ID, clinical code, or name in the <a href="./tutorial.html#token-dictionary">token dictionary</a>.</p>
+            <p>A measurement can use one token for the test and another for the value range. A diagnosis can span several code fragments. In the trajectory lab, stepping by event moves between decoded groups, while stepping by token shows the individual pieces. Search by token ID, clinical code, or name in the <a href="./dictionary.html">token dictionary</a>.</p>
           </details>
           <details class="faq-item">
             <summary>What does it mean when two paths meet on the plot?</summary>
@@ -90,11 +103,11 @@
           <h2 id="release-title">Using the release</h2>
           <details class="faq-item">
             <summary>Which example should I try first?</summary>
-            <p>To see what the model reads, follow one emergency visit in the <a href="./tutorial.html">trajectory lab</a>. To explore a clinical or operations question, use the <a href="./experiments.html">forecast experiments</a>. If you plan to train or evaluate a model, the <a href="./pipeline.html">pipeline guide</a> shows the inputs, code, and outputs for each stage.</p>
+            <p>Start with the <a href="./overview.html">visual introduction to MEFMs</a>. Then follow the same patient through three clinic visits and a possible future in the <a href="./tutorial.html">trajectory lab</a>. To explore a clinical or operations question, use the <a href="./experiments.html">forecast experiments</a>. If you plan to train or evaluate a model, the <a href="./pipeline.html">pipeline guide</a> shows the inputs, code, and outputs for each stage.</p>
           </details>
           <details class="faq-item">
             <summary>Which examples run live? Do I need a GPU?</summary>
-            <p>The trajectory lab opens with recorded SEEK-T runs you can replay immediately. The generation guide also includes precomputed probabilities for its first five choices. When you request live generation, the browser loads the 26.4 MB SEEK-T checkpoint, checks its checksum, and computes each next prediction on your device. The release also includes a CPU example for Python. <a href="https://github.com/eotles/SEEK-release#run-seek-t-on-a-synthetic-patient">Run the CPU quickstart</a>.</p>
+            <p>The trajectory lab opens with one future sampled in advance by SEEK-T. Advanced comparison lets you replay and compare the paths. The generation guide also includes precomputed probabilities for its first five choices. When you request live generation, the browser loads the 26.4 MB SEEK-T checkpoint, checks its checksum, and computes each next prediction on your device. The release also includes a CPU example for Python. <a href="./quickstart.html">Run the CPU quickstart</a>.</p>
           </details>
           <details class="faq-item">
             <summary>How can I compare my method with SEEK?</summary>

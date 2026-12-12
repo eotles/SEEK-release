@@ -1,0 +1,81 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="theme-color" content="#faf9f5">
+  <meta name="description" content="Look up event names, clinical codes, and token IDs in the fitted SEEK v0.0.0 vocabulary.">
+  <title>Token dictionary · SEEK</title>
+  <link rel="icon" href="./assets/seek-mark.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="./site.css">
+  <link rel="stylesheet" href="./reading.css">
+  <link rel="stylesheet" href="./dictionary.css">
+  <script src="./navigation.js" defer></script>
+  <script type="module" src="./lab/dictionary-page.js"></script>
+</head>
+<body>
+  <a class="skip-link" href="#main">Skip to content</a>
+  <header class="site-header"><div class="wrap nav-row">
+    <a class="brand" href="./" aria-label="SEEK home"><img src="./assets/seek-mark.svg" width="36" height="36" alt=""><span>SEEK</span></a>
+    <button class="nav-toggle" type="button" aria-controls="site-nav" aria-expanded="false" hidden>Menu</button>
+    <nav aria-label="Main navigation" id="site-nav">
+      <a href="./overview.html">About MEFMs</a>
+      <a href="./tutorial.html">Trajectory lab</a>
+      <a href="./generation.html">Generate a trajectory</a>
+      <a href="./experiments.html">Forecasts</a>
+      <a href="./contribute.html">Use SEEK</a>
+      <details class="project-nav">
+        <summary>Resources</summary>
+        <div class="project-nav-links">
+          <a href="./quickstart.html">CPU quickstart</a>
+          <a href="./dictionary.html" aria-current="page">Token dictionary</a>
+          <a href="./#guides">Technical guides</a>
+          <a href="./#release">Release catalog</a>
+          <a href="./faq.html">FAQ</a>
+          <a href="./contribute.html#contributors">Contributors</a>
+          <a href="./#references">Citation &amp; credits</a>
+        </div>
+      </details>
+    </nav>
+    <a class="repo-link" href="https://github.com/eotles/SEEK-release">GitHub</a>
+  </div></header>
+
+  <main id="main" class="dictionary-page wrap">
+    <header class="reading-hero">
+      <h1>Token dictionary</h1>
+      <p>Find the IDs that SEEK uses for visits, diagnoses, test results and other events. Search the 1,207 tokens in the v0.0.0 vocabulary by name, clinical code, or token ID.</p>
+    </header>
+    <noscript><p>Enable JavaScript to search the vocabulary, or download the fitted tokenizer below.</p></noscript>
+    <p id="dict-status" role="status"></p>
+    <div id="dict-workbench" hidden>
+      <div class="dict-filters">
+        <label for="dict-query">Search tokens
+          <input type="search" id="dict-query" autocomplete="off" placeholder="Try hematocrit, G43.719, or ID 311">
+        </label>
+        <label for="dict-category">Token category
+          <select id="dict-category"><option value="all">All categories</option></select>
+        </label>
+      </div>
+      <div id="dict-code-hits"></div>
+      <div class="dict-layout">
+        <div class="dict-browser">
+          <p id="dict-count" role="status"></p>
+          <ul id="dict-rows" aria-label="Matching tokens"></ul>
+          <div class="dict-pagination">
+            <button type="button" id="dict-prev">Previous</button>
+            <span id="dict-page"></span>
+            <button type="button" id="dict-next">Next</button>
+          </div>
+        </div>
+        <article id="dict-entry" class="dict-entry" tabindex="-1" aria-label="Selected token"></article>
+      </div>
+    </div>
+    <p class="dict-sources"><a href="./lab/terminology.html">Clinical names and sources</a>
+      <a href="https://huggingface.co/datasets/eotles/SEEK-dataset/tree/e70707c4d36dce21dd1c780c650ff627972010de/tokenizer">Download the fitted tokenizer</a></p>
+  </main>
+  <footer class="site-footer"><div class="wrap">
+        <span>SEEK · Synthetic EHR Event Kit</span>
+        <nav class="footer-nav" aria-label="Project resources"><a href="./overview.html">About MEFMs</a><a href="./faq.html">FAQ</a><a href="./contribute.html">Contribute</a><a href="./#references">Citation &amp; credits</a></nav>
+      </div></footer>
+</body>
+</html>

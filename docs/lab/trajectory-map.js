@@ -432,7 +432,7 @@ export function createTrajectoryMap(host, { onSelectPath, onVisibilityChange, ge
   panel.className = 'traj-map';
   panel.setAttribute('aria-labelledby', `${id}-heading`);
   panel.innerHTML = `
-    <div class="traj-map-head"><div><h2 id="${id}-heading">Trajectory map</h2><p>Each colored path is one possible future for the same patient. Follow a line from left to right and select a ring to read the event.</p></div></div>
+    <div class="traj-map-head"><div><h2 id="${id}-heading">Trajectory map</h2><p>Each colored line follows a model sample for this patient. Check a path to show it, then select its name or a ring to inspect an event. You can also show what followed in the synthetic record.</p></div></div>
     <div class="traj-paths-head"><h3 id="${id}-paths">Show paths</h3><span class="traj-path-count" role="status"></span></div>
     <div class="traj-legend" role="group" aria-labelledby="${id}-paths"></div>
     <div class="traj-plot" aria-hidden="true"></div><p class="traj-caption"></p>
@@ -835,7 +835,7 @@ export function createTrajectoryMap(host, { onSelectPath, onVisibilityChange, ge
     );
     const link = find('.traj-token-link');
     link.hidden = !selected || !lookup;
-    if (selected) link.href = `#token-${id}`;
+    if (selected) link.href = `./dictionary.html#token-${id}`;
     find('.traj-cosines').hidden = !selected;
     comparisonRows(id, isHistory ? [active, ...drawn] : drawn);
   }

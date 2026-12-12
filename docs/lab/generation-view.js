@@ -34,7 +34,8 @@ function start(tutorial, tree, dictionary) {
     if (JSON.stringify(c.prompt) !== JSON.stringify(tree.cases[c.id]?.prompt)) throw Error('Mismatched prompt.');
     selector.add(new Option(c.title, c.id));
   }
-  selector.value = 'ambulatory';
+  const linkedCase = new URLSearchParams(location.search).get('case');
+  selector.value = cases.has(linkedCase) ? linkedCase : 'three-visits';
   // Each node keeps the original conditional distribution and any explored children.
   let history, steps, path, inspect, first, selected;
   let worker = null, pending = false, liveEnabled = false, liveError = '';
@@ -50,6 +51,7 @@ function start(tutorial, tree, dictionary) {
   function selectCase() {
     if (pending) stopWork();
     history = cases.get(selector.value);
+    get('compare-in-lab').href = `./tutorial.html?case=${encodeURIComponent(history.id)}#trajectory-map`;
     path = [];
     steps = [makeStep()];
     inspect = first = 0;
@@ -232,6 +234,14 @@ function start(tutorial, tree, dictionary) {
     selected = path[i] ?? null;
     pageNear(Math.min(i, decisionCount() - 1));
     refresh();
+    // Keep the current column readable at full size, including on narrow screens.
+    const graph = get('generation-branches');
+    const columnIndex = Math.min(i, decisionCount() - 1);
+    const column = graph.querySelector('[data-column="' + columnIndex + '"]').getBoundingClientRect();
+    const viewport = graph.parentElement;
+    const bounds = viewport.getBoundingClientRect();
+    if (column.right > bounds.right) viewport.scrollLeft += column.right - bounds.right;
+    else if (column.left < bounds.left) viewport.scrollLeft -= bounds.left - column.left;
   }
   function tip(message) {
     inspectAt(path.length);
@@ -270,8 +280,13 @@ function start(tutorial, tree, dictionary) {
     get('generation-status').textContent = 'Restored the starting history.';
   });
   get('return-latest').addEventListener('click', () => tip('Returned to the latest step.'));
-  get('trace-earlier').addEventListener('click', () => { first = Math.max(0, first - STEPS_PER_PAGE); diagram(); });
-  get('trace-later').addEventListener('click', () => { first += STEPS_PER_PAGE; diagram(); });
+  function changePage(delta) {
+    first += delta * STEPS_PER_PAGE;
+    diagram();
+    get('generation-branches').parentElement.scrollLeft = 0;
+  }
+  get('trace-earlier').addEventListener('click', () => changePage(-1));
+  get('trace-later').addEventListener('click', () => changePage(1));
   get('trace-jump').addEventListener('change', e => {
     const n = e.target.valueAsNumber;
     if (Number.isInteger(n) && n >= 1 && n <= decisionCount()) inspectAt(n - 1);

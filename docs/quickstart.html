@@ -1,0 +1,152 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width,initial-scale=1">
+    <meta name="theme-color" content="#faf9f5">
+    <meta name="description" content="Run SEEK-T on your CPU and compare two possible futures with the recorded visits of one synthetic patient.">
+    <title>CPU quickstart · SEEK</title>
+    <link rel="icon" href="./assets/seek-mark.svg" type="image/svg+xml">
+    <link rel="stylesheet" href="./site.css">
+    <link rel="stylesheet" href="./reading.css">
+    <link rel="stylesheet" href="./quickstart.css">
+    <script src="./navigation.js" defer></script>
+  </head>
+  <body>
+    <a class="skip-link" href="#main">Skip to content</a>
+    <header class="site-header">
+      <div class="wrap nav-row">
+        <a class="brand" href="./" aria-label="SEEK home"><img src="./assets/seek-mark.svg" width="36" height="36" alt=""><span>SEEK</span></a>
+        <button class="nav-toggle" type="button" aria-controls="site-nav" aria-expanded="false" hidden>Menu</button>
+        <nav aria-label="Main navigation" id="site-nav">
+          <a href="./overview.html">About MEFMs</a>
+          <a href="./tutorial.html">Trajectory lab</a>
+          <a href="./generation.html">Generate a trajectory</a>
+          <a href="./experiments.html">Forecasts</a>
+          <a href="./contribute.html">Use SEEK</a>
+          <details class="project-nav">
+            <summary>Resources</summary>
+            <div class="project-nav-links">
+              <a href="./quickstart.html" aria-current="page">CPU quickstart</a>
+              <a href="./dictionary.html">Token dictionary</a>
+              <a href="./#guides">Technical guides</a>
+              <a href="./#release">Release catalog</a>
+              <a href="./faq.html">FAQ</a>
+              <a href="./contribute.html#contributors">Contributors</a>
+              <a href="./#references">Citation &amp; credits</a>
+            </div>
+          </details>
+        </nav>
+        <a class="repo-link" href="https://github.com/eotles/SEEK-release">GitHub</a>
+      </div>
+    </header>
+    <main id="main" class="reading-page wrap">
+      <header class="reading-hero">
+        <h1>CPU quickstart</h1>
+        <p>A synthetic patient visits for bronchitis, has a wellness visit, then returns with a sore throat. What visit might come next? Run SEEK-T on that history and compare two possible futures with the rest of the patient’s record.</p>
+      </header>
+      <div class="reading-layout">
+        <nav class="reading-index" aria-label="On this page">
+          <a href="#setup">Set up SEEK</a>
+          <a href="#history">Read the three visits</a>
+          <a href="#generate">Generate a future</a>
+          <a href="#compare">Compare the visits</a>
+        </nav>
+        <div class="reading-body cpu-guide">
+          <section id="setup">
+            <h2>Set up SEEK</h2>
+            <p>You’ll need Git, Python 3.12 and a terminal on Linux or an Apple silicon Mac. If you already have the repository, start in its root directory and skip the first two lines.</p>
+            <figure class="code-sample">
+              <figcaption>Terminal</figcaption>
+              <pre tabindex="0"><code>git clone https://github.com/eotles/SEEK-release.git
+cd SEEK-release
+python3.12 -m venv .venv
+source .venv/bin/activate
+python -m pip install torch==2.6.0 --index-url https://download.pytorch.org/whl/cpu
+python -m pip install transformers==4.53.2 pyarrow==19.0.1 &#92;
+  safetensors==0.8.0 huggingface_hub==0.36.0
+scripts/seek_get.sh SEEK-T sample-dataset</code></pre>
+            </figure>
+            <p>The last command downloads the v0.0.0 model (26 MB) and a matching sample of 32 synthetic training records. When both lines report <code>verified</code>, type <code>python</code> and press Enter. Run the remaining blocks in that same Python session.</p>
+          </section>
+          <section id="history">
+            <h2>Read the three visits</h2>
+            <p>Open the same patient as the <a href="./tutorial.html?case=three-visits#trajectory-map">trajectory lab</a>. Row 29 in the sample holds the full history. Give the model only the first 30 tokens, ending at the close of the third visit.</p>
+            <figure class="code-sample">
+              <figcaption>Python</figcaption>
+              <pre tabindex="0"><code>import pyarrow.parquet as pq
+
+rows = pq.read_table("downloads/sample-dataset/examples/train/0.parquet")
+history = rows["token_ids"][29].as_py()
+prompt = history[:30]
+
+vocab = pq.read_table("downloads/SEEK-T/vocabulary.parquet").to_pylist()
+tokens = {row["token_id"]: row["token"] for row in vocab}
+
+def visits(ids):
+    return [tokens[i].split("//")[1] for i in ids
+            if tokens[i].startswith("ENCOUNTER_START//")]
+
+print(visits(prompt))
+print(tokens[prompt[-1]])</code></pre>
+            </figure>
+            <figure class="code-result">
+              <figcaption>Expected output</figcaption>
+              <pre tabindex="0"><samp>['AMBULATORY', 'WELLNESS', 'AMBULATORY']
+ENCOUNTER_END//AMBULATORY</samp></pre>
+            </figure>
+            <p>The list shows where visits began. The model also sees the tokens in between, including diagnoses, elapsed time and a test recorded during the sore-throat visit. You can look up each token in the <a href="./dictionary.html">token dictionary</a>.</p>
+          </section>
+          <section id="generate">
+            <h2>Generate one possible future</h2>
+            <p>Load the verified weights. The lab’s sampling function asks SEEK-T for its next-token probabilities, draws one token, then repeats with that token added to the history. A seed lets you reproduce the same sequence of draws.</p>
+            <figure class="code-sample">
+              <figcaption>Python</figcaption>
+              <pre tabindex="0"><code>import torch
+from transformers import Qwen2ForCausalLM
+from scripts.pages.build_tutorial import rollout
+
+torch.set_num_threads(1)
+model = Qwen2ForCausalLM.from_pretrained(
+    "downloads/SEEK-T/checkpoint", local_files_only=True,
+    torch_dtype=torch.float32, attn_implementation="eager",
+).eval()
+first = rollout(model, prompt, seed=42, temperature=0.8, limit=32)
+print([tokens[i] for i in first[:3]])</code></pre>
+            </figure>
+            <figure class="code-result">
+              <figcaption>First three generated tokens</figcaption>
+              <pre tabindex="0"><samp>['TIME//3mo-6mo', 'TIME//3mo-6mo', 'ENCOUNTER_START//WELLNESS']</samp></pre>
+            </figure>
+            <p>SEEK-T first writes two time gaps, then opens a wellness visit. The 32-token budget counts every token, including visit boundaries and gaps.</p>
+          </section>
+          <section id="compare">
+            <h2>Compare the visits</h2>
+            <p>Keep the patient and model fixed. Change the seed for a second future, then look at the next 32 tokens in the original synthetic record.</p>
+            <figure class="code-sample">
+              <figcaption>Python</figcaption>
+              <pre tabindex="0"><code>second = rollout(model, prompt, seed=44, temperature=0.8, limit=32)
+observed = history[len(prompt):len(prompt) + 32]
+
+print("Seed 42:", visits(first))
+print("Seed 44:", visits(second))
+print("Observed:", visits(observed))</code></pre>
+            </figure>
+            <figure class="code-result">
+              <figcaption>Visit starts in each continuation</figcaption>
+              <pre tabindex="0"><samp>Seed 42: ['WELLNESS', 'WELLNESS', 'WELLNESS', 'WELLNESS', 'AMBULATORY']
+Seed 44: ['WELLNESS', 'WELLNESS', 'WELLNESS', 'AMBULATORY']
+Observed: ['WELLNESS', 'AMBULATORY', 'WELLNESS', 'WELLNESS', 'EMERGENCY']</samp></pre>
+            </figure>
+            <p>Both draws reproduce the next visit type. Each then generates another wellness visit, while the next recorded visit was ambulatory. A fixed number of tokens can span a different amount of time in each path.</p>
+            <p>To ask how often an event occurs within a time window, the <a href="./experiments.html#patient">forecast experiment</a> uses many futures and compares them with held-out outcomes. To share a change to this example, see <a href="./contribute.html#contribute">how to contribute</a>.</p>
+          </section>
+        </div>
+      </div>
+    </main>
+    <footer class="site-footer"><div class="wrap">
+        <span>SEEK · Synthetic EHR Event Kit</span>
+        <nav class="footer-nav" aria-label="Project resources"><a href="./overview.html">About MEFMs</a><a href="./faq.html">FAQ</a><a href="./contribute.html">Contribute</a><a href="./#references">Citation &amp; credits</a></nav>
+      </div></footer>
+  </body>
+</html>

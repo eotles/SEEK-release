@@ -27,13 +27,26 @@
   <header class="site-header">
     <div class="wrap nav-row">
       <a class="brand" href="../"><img src="../assets/seek-mark.svg" width="36" height="36" alt=""><span>SEEK</span></a>
-      <nav aria-label="Main navigation">
-          <a href="../overview.html">About MEFMs</a>
-          <a href="../contribute.html">Use SEEK</a>
-          <a href="../tutorial.html">Trajectory lab</a>
-          <a href="../experiments.html">Forecasts</a>
-          <details class="project-nav"><summary>Project</summary><div class="project-nav-links"><a href="../#guides">Technical guides</a><a href="../#release">Release catalog</a><a href="../faq.html">FAQ</a><a href="../contribute.html#contributors">Contributors</a><a href="../#references">Citation &amp; credits</a></div></details>
-        </nav>
+      <button class="nav-toggle" type="button" aria-controls="site-nav" aria-expanded="false" hidden>Menu</button>
+      <nav aria-label="Main navigation" id="site-nav">
+        <a href="../overview.html">About MEFMs</a>
+        <a href="../tutorial.html">Trajectory lab</a>
+        <a href="../generation.html">Generate a trajectory</a>
+        <a href="../experiments.html">Forecasts</a>
+        <a href="../contribute.html">Use SEEK</a>
+        <details class="project-nav">
+          <summary>Resources</summary>
+          <div class="project-nav-links">
+            <a href="../quickstart.html">CPU quickstart</a>
+            <a href="../dictionary.html">Token dictionary</a>
+            <a href="../#guides">Technical guides</a>
+            <a href="../#release">Release catalog</a>
+            <a href="../faq.html">FAQ</a>
+            <a href="../contribute.html#contributors">Contributors</a>
+            <a href="../#references">Citation &amp; credits</a>
+          </div>
+        </details>
+      </nav>
       <a class="repo-link" href="https://github.com/eotles/SEEK-release">GitHub</a>
     </div>
   </header>
@@ -43,7 +56,7 @@
     <p>Select an event in the lab to read its name and code. Open the token inspector for its original SEEK tokens. The clinical labels explain those tokens in the context of synthetic patient records. A reason for a visit can include a symptom, diagnosis, exposure, referral or service.</p>
     <section>
       <h2>Release vocabulary</h2>
-      <p>The identifiers come from the fitted v0.0.0 tokenizer. The public MEDS code index contains one column of codes. The tutorial adds readable labels at display time.</p>
+      <p>Look up a token ID or clinical code in the <a href="../dictionary.html">token dictionary</a>. The identifiers come from the fitted v0.0.0 tokenizer. The public MEDS code index contains one column of codes. The tutorial adds readable labels at display time.</p>
       <p><a href="https://huggingface.co/eotles/SEEK-T/tree/d5e67b579b183d9dfe422e2ab265de6890014d84">Checkpoint and vocabulary</a> · <a href="https://huggingface.co/datasets/eotles/SEEK-dataset/tree/e70707c4d36dce21dd1c780c650ff627972010de/metadata">MEDS code index</a> · <a href="https://github.com/eotles/SEEK-release/blob/main/consumer-source/docs/TERMINOLOGY_AND_EXTERNAL_RESOURCES.md">Release terminology sources</a></p>
     </section>
     <section>

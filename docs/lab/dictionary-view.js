@@ -50,8 +50,8 @@ export function mountDictionary(lookup, initialId) {
     entry.hidden = false;
     const row = selected;
     const stamp = element('div', '', 'dict-stamp');
-    stamp.append(element('span', 'ID ' + row.id), element('span', categoryNames[row.category]));
-    entry.append(stamp, element('h3', row.label), element('code', row.token, 'dict-spelling'));
+    stamp.append(tokenLink(row.id), element('span', categoryNames[row.category]));
+    entry.append(stamp, element('h2', row.label), element('code', row.token, 'dict-spelling'));
     if (row.detail) entry.append(element('p', row.detail, 'dict-description'));
     const count = element('p', '', 'dict-frequency');
     count.append(element('strong', row.trainCount.toLocaleString('en-US')),
@@ -94,9 +94,20 @@ export function mountDictionary(lookup, initialId) {
     for (const row of matches.slice(start, start + pageSize)) {
       const li = element('li'), button = element('button', '', 'dict-row');
       button.type = 'button';
+      button.setAttribute('aria-controls', 'dict-entry');
       button.setAttribute('aria-pressed', String(row.id === selected?.id));
       button.append(element('span', '#' + row.id), element('span', row.label));
-      button.addEventListener('click', () => { selected = row; drawResults(); drawEntry(); rows.children[matches.indexOf(row) - start]?.firstElementChild.focus({preventScroll:true}); });
+      button.addEventListener('click', () => {
+        selected = row;
+        drawResults();
+        drawEntry();
+        if (window.matchMedia('(max-width: 44rem)').matches) {
+          entry.focus({preventScroll: true});
+          entry.scrollIntoView({block: 'nearest'});
+        } else {
+          rows.children[matches.indexOf(row) - start]?.firstElementChild.focus({preventScroll: true});
+        }
+      });
       li.append(button); rows.append(li);
     }
     if (!matches.length) rows.append(element('li', 'Try another spelling or choose a different category.', 'lab-note'));
@@ -127,16 +138,15 @@ export function mountDictionary(lookup, initialId) {
   }
   function goToId(scroll) {
     const match = /^#token-(\d+)$/.exec(window.location.hash);
-    if (match) {
-      const target = lookup.byId(Number(match[1]));
-      if (!target) return;
+    const target = match && lookup.byId(Number(match[1]));
+    if (target) {
       query.value = ''; category.value = 'all'; matches = lookup.rows;
       get('dict-code-hits').replaceChildren();
       selected = target;
-    } else if (scroll) return;
-    page = Math.floor(matches.indexOf(selected) / pageSize);
+    } else if (scroll && !match) return;
+    page = Math.max(0, Math.floor(matches.indexOf(selected) / pageSize));
     drawResults(); drawEntry();
-    if (match && scroll) { entry.focus({preventScroll: true}); entry.scrollIntoView({block:'nearest'}); }
+    if (target && scroll) { entry.focus({preventScroll: true}); entry.scrollIntoView({block:'nearest'}); }
   }
   query.addEventListener('input', filter);
   category.addEventListener('change', filter);

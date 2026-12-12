@@ -36,12 +36,25 @@
         <a class="brand" href="./" aria-label="SEEK home"
           ><img src="./assets/seek-mark.svg" width="36" height="36" alt="" /><span>SEEK</span></a
         >
-        <nav aria-label="Main navigation">
+        <button class="nav-toggle" type="button" aria-controls="site-nav" aria-expanded="false" hidden>Menu</button>
+        <nav aria-label="Main navigation" id="site-nav">
           <a href="./overview.html">About MEFMs</a>
-          <a href="./contribute.html">Use SEEK</a>
           <a href="./tutorial.html">Trajectory lab</a>
+          <a href="./generation.html">Generate a trajectory</a>
           <a href="./experiments.html">Forecasts</a>
-          <details class="project-nav"><summary>Project</summary><div class="project-nav-links"><a href="./#guides">Technical guides</a><a href="./#release">Release catalog</a><a href="./faq.html">FAQ</a><a href="./contribute.html#contributors">Contributors</a><a href="./#references">Citation &amp; credits</a></div></details>
+          <a href="./contribute.html">Use SEEK</a>
+          <details class="project-nav">
+            <summary>Resources</summary>
+            <div class="project-nav-links">
+              <a href="./quickstart.html">CPU quickstart</a>
+              <a href="./dictionary.html">Token dictionary</a>
+              <a href="./#guides">Technical guides</a>
+              <a href="./#release">Release catalog</a>
+              <a href="./faq.html">FAQ</a>
+              <a href="./contribute.html#contributors">Contributors</a>
+              <a href="./#references">Citation &amp; credits</a>
+            </div>
+          </details>
         </nav>
         <a class="repo-link" href="https://github.com/eotles/SEEK-release">GitHub</a>
       </div>
@@ -132,7 +145,7 @@
           </a></li>
           <li><a href="./generation.html">
             <svg viewBox="0 0 56 48" aria-hidden="true"><path d="M5 24h13c9 0 12-14 22-14h10M18 24h32M18 24c9 0 12 14 22 14h10"/><g><circle cx="18" cy="24" r="3"/><circle cx="43" cy="10" r="3"/><circle cx="43" cy="38" r="3"/></g></svg>
-            <span><strong>Choose the next token</strong><small>Step into the sampling loop. Make a choice and see how it changes the probabilities for the rest of the trajectory.</small></span>
+            <span><strong>Generate a trajectory</strong><small>Choose one token, add it to the patient’s record, and see what the model predicts next.</small></span>
           </a></li>
           <li><a href="./model.html">
             <svg viewBox="0 0 56 48" aria-hidden="true"><path d="M8 14l20-8 20 8-20 8zM8 23l20 8 20-8M8 32l20 8 20-8"/></svg>
@@ -398,7 +411,7 @@
             <p>
               The December 2026 release includes four model sizes and repeated-training experiments for
               SEEK-M and SEEK-L. All seven checkpoints passed the packaged CPU quickstart on eFabric.
-              <a href="https://github.com/eotles/SEEK-release#run-seek-t-on-a-synthetic-patient"
+              <a href="./quickstart.html"
                 >Run the CPU quickstart</a
               >.
             </p>
