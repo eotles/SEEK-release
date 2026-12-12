@@ -26,7 +26,13 @@ if (toggle && navigation) {
     if (!navigation.contains(event.target) || event.target.closest('a')) closeNavigation();
     else closeMenus(event.target.closest('details'));
   });
+  // An expanded mobile disclosure changes the position of later links. Wait for
+  // a pointer's click before closing it, while allowing Tab to close it on blur.
+  let pointerNavigating = false;
+  document.addEventListener('pointerdown', () => { pointerNavigating = true; }, true);
+  document.addEventListener('keydown', () => { pointerNavigating = false; }, true);
   navigation.addEventListener('focusout', event => {
+    if (pointerNavigating) return;
     const menu = event.target.closest('details');
     if (menu && !menu.contains(event.relatedTarget)) menu.open = false;
     if (event.relatedTarget && !navigation.contains(event.relatedTarget) && event.relatedTarget !== toggle) closeNavigation();
