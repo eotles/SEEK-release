@@ -1,0 +1,122 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="theme-color" content="#faf9f5">
+  <meta name="description" content="Follow SEEK-T’s sampled futures from one patient’s chance of a clinic visit to the workload of a whole service.">
+  <title>Forecasts · SEEK</title>
+  <link rel="icon" href="./assets/seek-mark.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="./site.css">
+  <link rel="stylesheet" href="./forecast-intro.css">
+  <script type="module" src="./forecast-intro.js"></script>
+  <script src="./navigation.js" defer></script>
+  </head>
+<body>
+  <a class="skip-link" href="#main">Skip to content</a>
+  <header class="site-header"><div class="wrap nav-row">
+    <a class="brand" href="./" aria-label="SEEK home"><img src="./assets/seek-mark.svg" width="36" height="36" alt=""><span>SEEK</span></a>
+    <button class="nav-toggle" type="button" aria-controls="site-nav" aria-expanded="false" hidden>Menu</button>
+    <nav aria-label="Main navigation" id="site-nav">
+      <a href="./overview.html">About MEFMs</a>
+      <a href="./tutorial.html">Trajectory lab</a>
+      <a href="./forecasts.html" aria-current="page">Forecasts</a>
+      <a href="./contribute.html">Work with SEEK</a>
+      <details class="nav-disclosure project-nav">
+        <summary>Resources</summary>
+        <div class="nav-disclosure-links project-nav-links">
+          <a href="./dictionary.html">Token dictionary</a>
+          <a href="./#release">Release catalog</a>
+          <a href="./faq.html">FAQ</a>
+          <a href="./project.html">About this project</a>
+        </div>
+      </details>
+    </nav>
+    <a class="repo-link" href="https://github.com/eotles/SEEK-release">GitHub</a>
+  </div></header>
+  <main id="main" class="wrap fi-page">
+    <header class="fi-heading">
+      <h1>From possible futures to forecasts<span>.</span></h1>
+      <p>Will a patient return to a clinic? How many visits might a service need to accommodate? Both forecasts start with the same set of possible futures.</p>
+    </header>
+    <div class="fi-story">
+      <div class="fi-steps">
+        <section class="fi-step">
+          <div class="fi-copy">
+            <h2>Start from one discharge.</h2>
+            <p>SEEK-T reads Patient 08’s history through an emergency visit and samples what comes next. Repeating that process gives 32 possible futures from the same starting point.</p>
+            <p>Take draw 26. The model generates a clinic visit around day 5 and another around day 10.</p>
+          </div>
+          <figure class="fi-figure">
+            <figcaption>Three futures for Patient 08</figcaption>
+            <div class="fi-art">
+              <svg class="fi-timeline" viewBox="0 0 440 172" aria-hidden="true">
+                <text x="0" y="40">Draw 26</text><path class="track" d="M100 35 H415.00"/>
+                <circle class="visit-dot" cx="156.44" cy="35" r="6"/>
+                <circle class="visit-dot" cx="209.21" cy="35" r="6"/>
+                <text x="0" y="82">Draw 11</text><path class="track" d="M100 77 H415.00"/>
+                <text x="0" y="124">Draw 3</text><path class="track" d="M100 119 H198.44"/>
+                <path class="unknown-tail" d="M198.44 119 H415"/><text class="stop" x="207.44" y="110">ends on day 9</text>
+                <path class="tick" d="M100 20 V135 M415 20 V135"/>
+                <text x="100" y="161" text-anchor="middle">Discharge</text><text x="414" y="161" text-anchor="middle">Day 30</text>
+              </svg>
+              <div class="fi-key" aria-hidden="true"><span><i class="fi-dot"></i>Clinic visit</span><span><i class="fi-dash"></i>Unknown follow-up</span></div>
+            </div>
+            <p class="sr-only">Draw 26 contains two clinic visits. Draw 11 reaches day 30 without one. Draw 3 ends around day 9 with no clinic visit recorded.</p>
+          </figure>
+        </section>
+        <section class="fi-step">
+          <div class="fi-copy">
+            <h2>Will this patient visit a clinic?</h2>
+            <p>Count each future with a clinic visit within 30 days. Draw 26 contributes one “yes” even though it includes two visits. Six futures end early, before the question can be answered.</p>
+            <p>Of the 26 futures with a known answer, five include a clinic visit. That gives a model estimate of <strong>19%</strong>. The patient’s original synthetic record contains no clinic visit in those 30 days.</p>
+          </div>
+          <figure class="fi-figure">
+            <figcaption>32 futures for one patient</figcaption>
+            <div class="fi-art">
+              <div class="fi-cells" aria-hidden="true">
+                  <span class="absent">−</span><span class="absent">−</span><span class="unknown">?</span><span class="absent">−</span><span class="absent">−</span><span class="absent">−</span><span class="absent">−</span><span class="absent">−</span>
+                  <span class="seen">+</span><span class="seen">+</span><span class="absent">−</span><span class="unknown">?</span><span class="absent">−</span><span class="absent">−</span><span class="absent">−</span><span class="absent">−</span>
+                  <span class="absent">−</span><span class="seen">+</span><span class="absent">−</span><span class="unknown">?</span><span class="unknown">?</span><span class="absent">−</span><span class="absent">−</span><span class="absent">−</span>
+                  <span class="absent">−</span><span class="seen selected">+</span><span class="absent">−</span><span class="seen">+</span><span class="unknown">?</span><span class="absent">−</span><span class="unknown">?</span><span class="absent">−</span>
+              </div>
+              <div class="fi-key"><span><b class="seen">+</b>5 yes</span><span><b class="absent">−</b>21 no</span><span><b class="unknown">?</b>6 unknown</span></div>
+            </div>
+            <p class="fi-foot">Each square is one future. The outline marks draw 26.</p>
+          </figure>
+        </section>
+        <section class="fi-step">
+          <div class="fi-copy">
+            <h2>How many visits should a clinic plan for?</h2>
+            <p>Choose a future with known 30-day follow-up for each of 32 patients, then add every clinic visit. Here Patient 08 contributes the two visits in draw 26. Together, these patients generate <strong>23 visits</strong> in this combination.</p>
+            <p>Other combinations give different totals. With independent draws for each patient, the median is <strong>19 visits</strong>. The synthetic records contain 18. Each patient’s 30-day clock starts at their own discharge.</p>
+          </div>
+          <figure class="fi-figure">
+            <figcaption>One future for each of 32 patients</figcaption>
+            <div class="fi-art">
+              <div class="fi-cells fi-counts" aria-hidden="true">
+                  <span class="number">0</span><span class="number">0</span><span class="number">0</span><span class="number">1</span><span class="number">1</span><span class="number">0</span><span class="number">0</span><span class="selected">2</span>
+                  <span class="number">0</span><span class="number">0</span><span class="number">0</span><span class="number">0</span><span class="number">0</span><span class="number">2</span><span class="number">0</span><span class="number">0</span>
+                  <span class="number">0</span><span class="number">0</span><span class="number">0</span><span class="number">0</span><span class="number">0</span><span class="number">3</span><span class="number">0</span><span class="number">0</span>
+                  <span class="number">8</span><span class="number">3</span><span class="number">0</span><span class="number">0</span><span class="number">0</span><span class="number">2</span><span class="number">0</span><span class="number">1</span>
+              </div>
+              <p class="fi-sum">23 clinic visits in this combination</p>
+            </div>
+            <p class="fi-foot">Each square is one patient’s visit count. The outline marks Patient 08.</p>
+            <p class="sr-only">In this combination, 23 patients contribute no visits, three contribute one, three contribute two, two contribute three, and one contributes eight. Patient 08 contributes two visits.</p>
+          </figure>
+        </section>
+      </div>
+      <div class="fi-stage" aria-hidden="true"></div>
+    </div>
+    <nav class="fi-links" aria-label="Explore the forecasts">
+      <a href="./experiments.html?patient=ED-08&amp;horizon=30" data-forecast-crosslink>Explore patient outcomes</a>
+      <a href="./population.html?workload=ambulatory&amp;horizon=30" data-forecast-crosslink>Estimate population workload</a>
+    </nav>
+  </main>
+  <footer class="site-footer"><div class="wrap">
+        <span>SEEK · Synthetic EHR Event Kit</span>
+        <nav class="footer-nav" aria-label="Project resources"><a href="./contribute.html">Work with SEEK</a><a href="./project.html">About this project</a><a href="./project.html#contribute">Contribute</a></nav>
+      </div></footer>
+</body>
+</html>

@@ -2,14 +2,11 @@ const toggle = document.querySelector('.nav-toggle');
 const navigation = document.getElementById('site-nav');
 
 if (toggle && navigation) {
-  const menus = [...navigation.querySelectorAll('details.nav-disclosure')];
+  const resources = navigation.querySelector('details.project-nav');
   const compact = window.matchMedia('(max-width: 60rem)');
 
-  function closeMenus(except) {
-    for (const menu of menus) if (menu !== except) menu.open = false;
-  }
   function closeNavigation() {
-    closeMenus();
+    resources.open = false;
     toggle.setAttribute('aria-expanded', 'false');
   }
   function matchViewport() {
@@ -24,7 +21,7 @@ if (toggle && navigation) {
   document.addEventListener('click', event => {
     if (toggle.contains(event.target)) return;
     if (!navigation.contains(event.target) || event.target.closest('a')) closeNavigation();
-    else closeMenus(event.target.closest('details'));
+    else if (!resources.contains(event.target)) resources.open = false;
   });
   // An expanded mobile disclosure changes the position of later links. Wait for
   // a pointer's click before closing it, while allowing Tab to close it on blur.
@@ -33,17 +30,15 @@ if (toggle && navigation) {
   document.addEventListener('keydown', () => { pointerNavigating = false; }, true);
   navigation.addEventListener('focusout', event => {
     if (pointerNavigating) return;
-    const menu = event.target.closest('details');
-    if (menu && !menu.contains(event.relatedTarget)) menu.open = false;
+    if (resources.contains(event.target) && !resources.contains(event.relatedTarget)) resources.open = false;
     if (event.relatedTarget && !navigation.contains(event.relatedTarget) && event.relatedTarget !== toggle) closeNavigation();
   });
   document.addEventListener('keydown', event => {
     if (event.key !== 'Escape') return;
-    const open = menus.find(menu => menu.open);
-    if (open) {
+    if (resources.open) {
       event.preventDefault();
-      open.open = false;
-      open.querySelector('summary').focus();
+      resources.open = false;
+      resources.querySelector('summary').focus();
     } else if (toggle.getAttribute('aria-expanded') === 'true') {
       event.preventDefault();
       closeNavigation();

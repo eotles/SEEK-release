@@ -28,15 +28,9 @@
         <nav aria-label="Main navigation" id="site-nav">
           <a href="./overview.html">About MEFMs</a>
           <a href="./tutorial.html" aria-current="page">Trajectory lab</a>
-          <details class="nav-disclosure forecast-nav" name="site-sections">
-            <summary>Forecasts</summary>
-            <div class="nav-disclosure-links">
-              <a href="./experiments.html">Patient outcomes</a>
-              <a href="./population.html">Population workload</a>
-            </div>
-          </details>
+          <a href="./forecasts.html">Forecasts</a>
           <a href="./contribute.html">Work with SEEK</a>
-          <details class="nav-disclosure project-nav" name="site-sections">
+          <details class="nav-disclosure project-nav">
             <summary>Resources</summary>
             <div class="nav-disclosure-links project-nav-links">
               <a href="./dictionary.html">Token dictionary</a>
@@ -57,10 +51,6 @@
             What might happen after a visit? Follow one synthetic patient’s record into a possible future sampled by SEEK-T.
           </p>
         </div>
-        <a class="lab-stepwise-link" id="stepwise-link" href="./lab/generate.html?case=three-visits">
-          <strong>Step-by-step trajectory generator</strong>
-          <span>Choose each next token for this patient.</span>
-        </a>
       </section>
       <noscript
         ><p class="lab-notice">
@@ -279,47 +269,21 @@
             </form>
           </section>
         </div>
-        <section class="lab-forecast-link" aria-labelledby="lab-forecast-heading">
-          <h2 id="lab-forecast-heading">Turn paths into forecasts</h2>
-          <p>Look for a return visit in each path. The forecast experiments repeat this exercise with 32 futures for each of 32 other synthetic patients, all starting at emergency department discharge.</p>
-          <div><a href="./experiments.html">How often does one patient return?</a>
-          <a href="./population.html">How many visits might the whole group generate?</a></div>
-        </section>
       </div>
-      <details class="lab-background" id="reading-heading">
-        <summary>How a trajectory forms</summary>
-        <div class="lab-reading-sections">
-          <div>
-            <h3>Start with a prefix</h3>
-            <p>
-              The fitted tokenizer represents encounter boundaries, time gaps, diagnoses, medications and
-              laboratory results as a sequence of IDs. The tokenizer groups measured values for each test
-              from lower to higher. A bin such as Q7 has a range specific to the measurement and unit.
-              The <a href="./dictionary.html">token dictionary</a> shows the fitted boundaries. The tutorial takes the
-              start of each history from the release’s 32-patient synthetic training sample.
-            </p>
-          </div>
-          <div>
-            <h3>Read elapsed time</h3>
-            <p>Zero is the end of the example history. The elapsed-time axis estimates when each event occurs from the encoded gaps. It uses interval midpoints, including 135 days for a single long-gap token. Two or more consecutive long-gap tokens on their own represent 180 days each. Events between gap tokens share the same estimated time.</p>
-          </div>
-          <div>
-            <h3>Sample the next token</h3>
-            <p>
-              SEEK-T assigns probabilities to possible next tokens. A draw from those probabilities
-              extends the record by one token. The model then uses that longer record to predict again.
-            </p>
-          </div>
-          <div>
-            <h3>Read the alternatives</h3>
-            <p>
-              SEEK-T generated Samples A, B and C from the same history using three different seeds.
-              Browser runs sample additional futures. The observed continuation comes from the original
-              simulated record. <a href="./tutorial.html?case=wellness&amp;compare=rejoin#trajectory-map">See where two wellness trajectories meet again.</a>
-            </p>
-          </div>
+      <section class="lab-stepwise" aria-labelledby="reading-heading">
+        <div>
+          <h2 id="reading-heading">Step-by-step trajectory generator</h2>
+          <p>Start from the same recorded history and choose one token at a time. SEEK-T scores the next possibilities after each choice. Revisit an earlier decision to see how a different token changes the trajectory.</p>
+          <a class="lab-stepwise-link" id="stepwise-link" href="./lab/generate.html?case=three-visits">Open the step-by-step generator</a>
         </div>
-      </details>
+        <figure id="stepwise-preview" hidden>
+          <figcaption>
+            <strong>Three most likely next tokens</strong>
+            <span id="stepwise-case"></span>
+          </figcaption>
+          <ul id="stepwise-choices"></ul>
+        </figure>
+      </section>
       <div class="lab-sources">
         <span>Reproduce with SEEK-T v0.0.0 (6.6M parameters)</span
         ><a href="./quickstart.html#tutorial"

@@ -355,11 +355,22 @@ function showNextTokenProbabilities() {
   const next = patient.nextToken;
   const section = byId('next-draw');
   section.hidden = !next;
+  byId('stepwise-preview').hidden = !next;
   if (!next) return;
   byId('draw-note').textContent = `Chance of each next token when the model samples from this history at temperature ${next.temperature}.`;
   const rows = next.top.map(({id, probability}) => ({
     ...describeToken(id, release.vocabulary),
     probability,
+  }));
+  function percentage(probability) {
+    const percent = probability * 100;
+    return (percent > 0 && percent < 1 ? Number(percent.toPrecision(2)) : percent.toFixed(1)) + '%';
+  }
+  byId('stepwise-case').textContent = patient.title;
+  byId('stepwise-choices').replaceChildren(...rows.map(({label, probability}) => {
+    const row = document.createElement('li');
+    row.append(textNode('span', label), textNode('span', percentage(probability), 'prob-value'));
+    return row;
   }));
   rows.push({label: 'All other tokens', probability: next.remainingProbability});
   byId('probabilities').replaceChildren(...rows.map(({label, token, detail, probability}) => {
@@ -373,8 +384,7 @@ function showNextTokenProbabilities() {
       row.className = 'prob-other';
     }
     const percent = probability * 100;
-    const display = percent > 0 && percent < 1 ? Number(percent.toPrecision(2)) : percent.toFixed(1);
-    const value = textNode('span', `${display}%`, 'prob-value');
+    const value = textNode('span', percentage(probability), 'prob-value');
     const track = textNode('span', '', 'prob-track');
     track.setAttribute('aria-hidden', 'true');
     const bar = document.createElement('span');

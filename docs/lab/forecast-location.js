@@ -1,7 +1,12 @@
 // Carry selections between the two forecast pages and keep saved URLs reproducible.
+const originalQueries = new WeakMap();
+
 export function syncForecastLinks() {
   for (const link of document.querySelectorAll('[data-forecast-crosslink]')) {
-    link.search = window.location.search;
+    if (!originalQueries.has(link)) originalQueries.set(link, link.search);
+    const query = new URLSearchParams(originalQueries.get(link));
+    for (const [key, value] of new URLSearchParams(window.location.search)) query.set(key, value);
+    link.search = query.toString();
   }
 }
 

@@ -49,6 +49,27 @@ function approximateTime(seconds) {
   return 'About ' + Number((seconds / daySeconds).toFixed(2)) + ' days after discharge';
 }
 
+const statusNames = {present:'Present', absent:'Absent', unknown:'Unresolved'};
+
+function statusSummary(states, all) {
+  if (!all) {
+    const {label, status} = states[0];
+    return {short:{present:'✓ Yes', absent:'− No', unknown:'? Unknown'}[status],
+      label:label + ' · ' + statusNames[status], status};
+  }
+  const present = states.filter(item => item.status === 'present').length;
+  const unknown = states.filter(item => item.status === 'unknown').length;
+  return {
+    short:present + ' found' + (unknown ? ' ?' : ''),
+    label:present + ' present, ' + (states.length - present - unknown) + ' absent, ' + unknown + ' unresolved',
+    status:present ? 'present' : unknown ? 'unknown' : 'absent',
+  };
+}
+
+function spanLabel(event) {
+  return event.start === event.end ? 'Token ' + (event.start + 1) : 'Tokens ' + (event.start + 1) + '–' + (event.end + 1);
+}
+
 function prepare(patient, trace, vocabulary, tasks) {
   if (trace.patientId !== patient.id || trace.draws.length !== patient.runs.length) {
     throw new Error('Saved paths differ from the selected forecasts.');
@@ -110,6 +131,7 @@ export function mountForecastHeatmap(host, data, loader = loadAsset, onSource = 
   host.replaceChildren(root);
 
   let patient, horizon, seq = 0, fullDraws = [], paths = null, terms, describe, occurrences = [];
+  let hitsByRow = [], statesByRow = [], rowSummaries = [], inspectedRow = -1;
   let filter = 'all', row = 0, col = 0, families = [];
   let disposeFallback, displayedRuns;
   let sourceMode = 'archive';
@@ -144,9 +166,12 @@ export function mountForecastHeatmap(host, data, loader = loadAsset, onSource = 
     legend.append(item);
   }
   const chart = node('div', null, 'mh-chart');
-  const matrix = mountTokenMatrix(chart, move);
+  const matrix = mountTokenMatrix(chart, move, describePreview);
+  const statusColumn = node('div', null, 'mh-status-column');
+  const overview = node('div', null, 'mh-overview');
+  overview.append(chart, statusColumn);
   const caption = node('p', '', 'mh-caption');
-  const instructions = node('p', 'Tap the map or use its arrow keys to inspect a token. You can also enter a draw and position below.', 'mh-keys');
+  const instructions = node('p', 'Hover to preview a token. Click, tap or use the arrow keys to select it. You can also enter a draw and position below.', 'mh-keys');
   instructions.id = 'mh-keys';
 
   const locator = node('div', null, 'mh-locator');
@@ -177,11 +202,13 @@ export function mountForecastHeatmap(host, data, loader = loadAsset, onSource = 
   const readout = node('div', null, 'mh-readout');
   readout.setAttribute('role', 'status');
   readout.setAttribute('aria-atomic', 'true');
+  const evidence = node('section', null, 'mh-evidence');
+  evidence.setAttribute('aria-labelledby', 'mh-evidence-title');
   const local = node('details', null, 'mh-local-drawer');
   local.append(node('summary', 'Use your own draws'));
   const localPanel = node('div', null, 'mh-state');
   local.append(localPanel);
-  body.append(filterBar, legend, chart, caption, instructions, locator, readout, local);
+  body.append(filterBar, legend, overview, caption, instructions, locator, readout, evidence, local);
 
   let drawerVersion = 0;
   function clearLocalControls() {
@@ -210,20 +237,44 @@ export function mountForecastHeatmap(host, data, loader = loadAsset, onSource = 
   });
 
   function refreshMatches() {
-    occurrences = [];
-    for (const [r, draw] of paths.draws.entries()) {
-      for (const event of draw.events) {
-        const at = draw.elapsedSeconds[event.start];
-        if (at > 0 && (filter === 'all' || filter === event.key)) {
-          occurrences.push({ ...event, row: r });
-        }
-      }
-    }
+    inspectedRow = -1;
+    const all = filter === 'all';
+    const tasks = data.tasks.filter(task => all || task.key === filter);
+    statesByRow = displayedRuns.map(run => tasks.map(({key, label}) =>
+      ({key, label, status:data.classify(run, key, horizon).status})));
+    rowSummaries = statesByRow.map(states => statusSummary(states, all));
+    hitsByRow = paths.draws.map((draw, r) => draw.events
+      .filter(event => draw.elapsedSeconds[event.start] > 0 && (all || filter === event.key))
+      .map(event => ({...event, row:r})));
+    occurrences = hitsByRow.flat();
     occurrences.sort((a, b) => a.start - b.start || a.row - b.row);
     const matchedDraws = new Set(occurrences.map(hit => hit.row)).size;
     matchCount.textContent = plural(occurrences.length, 'occurrence') + ' across ' +
       plural(matchedDraws, 'draw') + ' by day ' + horizon;
     previous.disabled = next.disabled = !occurrences.length;
+    statusColumn.replaceChildren(node('span', all ? 'Outcomes' : 'Outcome', 'mh-column-title'));
+    drawSelect.replaceChildren();
+    for (const [r, summary] of rowSummaries.entries()) {
+      const label = 'Draw ' + (r + 1) + ' · ' + summary.label;
+      const option = document.createElement('option');
+      option.value = String(r);
+      option.textContent = (r + 1) + ' · ' + summary.short;
+      option.setAttribute('aria-label', label);
+      drawSelect.append(option);
+      const mark = button(summary.short, label);
+      mark.className = 'mh-row-status';
+      mark.dataset.status = summary.status;
+      mark.tabIndex = -1; // The Draw selector and canvas arrows navigate all rows from one tab stop.
+      mark.title = label;
+      mark.addEventListener('click', () => move(r, hitsByRow[r][0]?.start ?? 0));
+      statusColumn.append(mark);
+    }
+    const mapKey = 'A diamond marks an outcome’s first token. An underline joins a multi-token match.';
+    caption.textContent = paths.maxLength
+      ? 'Showing tokens through day ' + horizon + '. ' + mapKey + ' ' + (all
+        ? 'Each row counts distinct outcomes found. A ? means at least one outcome is unresolved.'
+        : 'Yes means the outcome occurred. No means follow-up covers the window without a match. ? means follow-up ended early.')
+      : 'No generated tokens fall within the ' + horizon + '-day window for any draw. Select a draw below to see its outcome status.';
   }
 
   function jumpMatch(direction) {
@@ -235,6 +286,75 @@ export function mountForecastHeatmap(host, data, loader = loadAsset, onSource = 
       : occurrences.findLastIndex(hit => hit.start < start || (hit.start === start && hit.row < row));
     const hit = occurrences[index < 0 ? (direction > 0 ? 0 : occurrences.length - 1) : index];
     move(hit.row, hit.start);
+  }
+
+  function tokenInfo(r, c) {
+    const draw = paths.draws[r], id = draw.tokenIds[c];
+    const {token, category} = terms[id];
+    const description = describe(id, terms);
+    const timing = approximateTime(draw.elapsedSeconds[c]);
+    const event = draw.spanAt[c];
+    const matched = event && draw.elapsedSeconds[event.start] > 0;
+    let meaning = matched
+      ? spanLabel(event) + ' · Counts toward ' + labels.get(event.key) + '.'
+      : 'No tracked outcome uses this token.';
+    if (filter !== 'all' && (!matched || event.key !== filter)) {
+      meaning = (matched ? meaning + ' ' : '') + 'No match for ' + labels.get(filter).toLowerCase() + ' here.';
+    }
+    return {id, token, category, description, timing, meaning};
+  }
+
+  function describePreview(r, c) {
+    const {id, description, timing, meaning} = tokenInfo(r, c);
+    const context = ['Draw ' + (r + 1) + ' · Token ' + (c + 1) + ' · ID ' + id,
+      description.detail, timing, meaning].filter(Boolean).join('\n');
+    return {label:description.label, context};
+  }
+
+  function renderEvidence() {
+    if (inspectedRow === row) return;
+    inspectedRow = row;
+    const states = statesByRow[row];
+    evidence.hidden = !states;
+    if (!states) return;
+    const heading = node('h4', 'Draw ' + (row + 1) + ' · ' + (filter === 'all' ? 'All outcomes' : labels.get(filter)));
+    heading.id = 'mh-evidence-title';
+    evidence.replaceChildren(heading);
+    if (filter === 'all') {
+      for (const status of ['present', 'absent', 'unknown']) {
+        const group = states.filter(result => result.status === status);
+        if (!group.length) continue;
+        const line = node('p', null, 'mh-outcome-line');
+        line.append(node('strong', statusNames[status] + ' by day ' + horizon + ' · '),
+          document.createTextNode(group.map(result => result.label).join(', ')));
+        evidence.append(line);
+      }
+    } else {
+      const {status} = states[0];
+      const line = node('p', null, 'mh-outcome-line');
+      line.append(node('strong', statusNames[status] + ' by day ' + horizon + '. '),
+        document.createTextNode({
+          present:'This draw counts once in the estimate, even if the outcome repeats.',
+          absent:'Follow-up covers the window with no match. This draw counts as a known negative.',
+          unknown:'Follow-up ended before the horizon with no match. This draw is excluded from the estimate.',
+        }[status]));
+      evidence.append(line);
+    }
+    const hits = hitsByRow[row];
+    if (!hits.length) return;
+    const group = node(hits.length > 3 ? 'details' : 'div', null, 'mh-spans');
+    group.append(node(hits.length > 3 ? 'summary' : 'p', plural(hits.length, 'matching token span')));
+    const list = node('ul');
+    for (const hit of hits) {
+      const item = node('li');
+      const select = button(spanLabel(hit));
+      select.addEventListener('click', () => move(row, hit.start));
+      item.append(select);
+      if (filter === 'all') item.append(document.createTextNode(' · ' + labels.get(hit.key)));
+      list.append(item);
+    }
+    group.append(list);
+    evidence.append(group);
   }
 
   function renderReadout() {
@@ -250,11 +370,7 @@ export function mountForecastHeatmap(host, data, loader = loadAsset, onSource = 
       const firstTime = fullDraws[row].elapsedSeconds[0];
       if (firstTime != null) readout.append(node('p', 'The first generated token occurs ' + approximateTime(firstTime).toLowerCase() + '.'));
     } else {
-      const id = draw.tokenIds[col], { token, category } = terms[id];
-      const description = describe(id, terms);
-      const event = draw.spanAt[col];
-      const timing = approximateTime(draw.elapsedSeconds[col]);
-      const outcome = event && draw.elapsedSeconds[event.start] > 0 ? labels.get(event.key) : null;
+      const {id, token, category, description, timing, meaning} = tokenInfo(row, col);
       readout.append(node('h4', description.label));
       if (description.detail && description.detail !== token) readout.append(node('p', description.detail));
       const raw = node('p', null, 'mh-token-id');
@@ -262,23 +378,15 @@ export function mountForecastHeatmap(host, data, loader = loadAsset, onSource = 
       entry.href = new URL('../dictionary.html#token-' + id, import.meta.url).href;
       raw.append(node('code', token), entry, node('span', category.replaceAll('_', ' ')));
       readout.append(raw);
-      let detail = timing + '.';
-      if (outcome) {
-        detail += ' Counts toward ' + outcome.toLowerCase() + '.';
-        if (event.end > event.start) detail += ` Positions ${event.start + 1}–${event.end + 1} encode one occurrence.`;
-      }
-      readout.append(node('p', detail));
+      readout.append(node('p', timing + '. ' + meaning));
     }
-    const statuses = data.tasks.map(task => [task.label, data.classify(displayedRuns[row], task.key, horizon).status]);
-    const hits = statuses.filter(([, status]) => status === 'present').map(([label]) => label);
-    const unresolved = statuses.filter(([, status]) => status === 'unknown').length;
-    const contribution = hits.length ? 'Outcomes in this draw · ' + hits.join(' · ') + '.' : 'No tracked outcome occurred during the available follow-up within this horizon.';
-    readout.append(node('p', contribution + (unresolved ? ' ' + plural(unresolved, 'outcome') + ' unresolved.' : ''), 'mh-contribution'));
   }
 
   function move(nextRow, nextCol) {
     if (!paths) return;
+    statusColumn.children[row + 1]?.removeAttribute('aria-current');
     row = Math.max(0, Math.min(paths.draws.length - 1, nextRow));
+    statusColumn.children[row + 1]?.setAttribute('aria-current', 'true');
     const length = paths.draws[row]?.tokenIds.length ?? 0;
     col = Math.max(0, Math.min(length - 1, nextCol));
     drawSelect.value = String(row);
@@ -290,6 +398,7 @@ export function mountForecastHeatmap(host, data, loader = loadAsset, onSource = 
     nextToken.disabled = col + 1 >= length;
     matrix.select(row, col);
     renderReadout();
+    renderEvidence();
   }
 
   function setFilter(key) {
@@ -297,23 +406,17 @@ export function mountForecastHeatmap(host, data, loader = loadAsset, onSource = 
     outcomeSelect.value = key;
     if (!paths) return;
     refreshMatches();
-    matrix.update(paths, families, occurrences);
+    matrix.update(paths, families, hitsByRow);
     if (occurrences.length && key !== 'all') move(occurrences[0].row, occurrences[0].start);
     else move(row, col);
   }
 
   function render(reset) {
     paths = clipToHorizon(fullDraws, horizon * daySeconds);
-    chart.hidden = legend.hidden = instructions.hidden = paths.maxLength === 0;
-    caption.textContent = paths.maxLength
-      ? 'Showing tokens through day ' + horizon + '. Each row stops at its last token in this window. A diamond marks the first token of a selected outcome.'
-      : 'No generated tokens fall within the ' + horizon + '-day window for any draw.';
-    if (reset) {
-      drawSelect.replaceChildren(...paths.draws.map((_, i) => new Option(String(i + 1), String(i))));
-    }
+    overview.hidden = legend.hidden = instructions.hidden = paths.maxLength === 0;
     refreshMatches();
     state.hidden = true; body.hidden = false;
-    matrix.update(paths, families, occurrences);
+    matrix.update(paths, families, hitsByRow);
     if (reset) move(occurrences[0]?.row ?? Math.max(0, paths.draws.findIndex(draw => draw.tokenIds.length)), occurrences[0]?.start ?? 0);
     else move(row, col);
   }

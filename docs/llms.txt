@@ -17,6 +17,7 @@ Coding agents: read the agent guide first. It sets up the environment, downloads
 - [How medical event foundation models work](https://eotles.com/SEEK-release/overview.html)
 - [Trajectory lab](https://eotles.com/SEEK-release/tutorial.html)
 - [Step-by-step trajectory generator](https://eotles.com/SEEK-release/lab/generate.html)
+- [Forecasts](https://eotles.com/SEEK-release/forecasts.html)
 - [Patient outcomes](https://eotles.com/SEEK-release/experiments.html)
 - [Population workload](https://eotles.com/SEEK-release/population.html)
 - [Token dictionary](https://eotles.com/SEEK-release/dictionary.html)

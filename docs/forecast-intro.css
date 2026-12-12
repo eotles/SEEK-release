@@ -1,0 +1,60 @@
+.fi-page { padding-bottom: clamp(2.75rem, 7vw, 6rem); }
+.fi-heading { padding: clamp(2.4rem, 5vw, 4.5rem) 0 1.8rem; border-bottom: 1px solid var(--rule); }
+.fi-heading h1, .fi-copy h2, .fi-figure figcaption {
+  font-family: var(--serif); font-weight: 400; letter-spacing: -.045em; line-height: 1.09; margin: 0;
+}
+.fi-heading h1 { max-width: 18ch; font-size: clamp(2.8rem, 6vw, 5.4rem); }
+.fi-heading h1 span, .fi-copy strong { color: var(--teal); }
+.fi-heading p { max-width: 60ch; font-size: clamp(1.06rem, 1.6vw, 1.24rem); color: var(--muted); margin: .9em 0; }
+.fi-links { display: flex; flex-wrap: wrap; gap: .65rem 1rem; margin-top: 1.5rem; }
+.fi-links a { display: block; font-weight: 650; padding: .6rem .95rem; border: 1px solid #96b5a6; border-radius: .3rem; text-decoration: none; }
+.fi-links a:hover, .fi-links a:focus-visible { background: #e6eee7; text-decoration: underline; }
+.fi-step { padding: 2rem 0; border-bottom: 1px solid var(--rule); }
+.fi-copy h2 { font-size: clamp(1.95rem, 3.3vw, 2.85rem); }
+.fi-copy p { max-width: 64ch; margin: .85rem 0 0; }
+.fi-figure { margin: 1.4rem 0 0; padding: clamp(1.1rem, 2.5vw, 2rem); border-radius: .55rem; background: #13363f; color: #f3f8ee; }
+.fi-figure figcaption { font-size: clamp(1.45rem, 2.6vw, 2.2rem); }
+.fi-art { margin-top: 1rem; }
+.fi-timeline { width: 100%; height: auto; display: block; }
+.fi-timeline text { font: 16px var(--sans); fill: #e6f1e9; }
+.fi-timeline text.stop { font-size: 14px; fill: #e3cfac; }
+.fi-timeline path { fill:none; }
+.fi-timeline .track { stroke: #a2c8b5; stroke-width: 2; }
+.fi-timeline .tick { stroke: #85a59c; stroke-width: 1; stroke-dasharray: 2 4; }
+.fi-timeline .unknown-tail { stroke: #c8b793; stroke-width: 2; stroke-dasharray: 4 5; }
+.fi-timeline .visit-dot, .fi-dot { fill: #bee3ac; background: #bee3ac; stroke: #13363f; stroke-width: 2; }
+.fi-key { display: flex; flex-wrap: wrap; gap: .65rem 1.2rem; align-items: center; font-size: .94rem; margin-top: .8rem; }
+.fi-key span { display: inline-flex; align-items: center; gap: .4rem; }
+.fi-dot { display: inline-block; width: .65rem; height: .65rem; border-radius: 50%; }
+.fi-dash { width: 1.25rem; border-top: 2px dashed #c8b793; }
+.fi-cells { display: grid; grid-template-columns: repeat(8, minmax(0,1fr)); gap: clamp(3px,.7vw,6px); }
+.fi-cells span, .fi-key b {
+  display: grid; place-items: center; font: 550 .98rem/1 var(--mono);
+  min-height: clamp(1.55rem, 2.7vw, 2.15rem); background: #375b60; color: #e6f1eb; border-radius: .15rem;
+}
+.fi-key b { min-height: 1.2rem; width: 1.2rem; font-size: .83rem; }
+.fi-art .seen, .fi-counts .selected { background: #bfdfa9; color: #16362e; }
+.fi-art .unknown { background: repeating-linear-gradient(135deg, #635a46 0 5px, #514d40 5px 8px); color: #f6e6c5; }
+.fi-cells .selected { outline: 2px solid #ffcf87; outline-offset: -2px; }
+.fi-sum { font-weight: 650; margin: .8rem 0 0; color: #d6ecc9; }
+.fi-foot { border-top: 1px solid #426068; color: #c9d9d5; font-size: .93rem; margin: 1rem 0 0; padding-top: .7rem; }
+.fi-stage { display: none; }
+@media (min-width: 48rem) {
+  .fi-step, .fi-story.scrolling { display:grid; grid-template-columns: minmax(0, .9fr) minmax(0, 1.12fr); align-items: center; gap: clamp(2.5rem,5vw,5rem); }
+  .fi-figure { margin: 0; }
+  .fi-story.scrolling { align-items: start; }
+  .scrolling .fi-step { display:flex; align-items:center; min-height: clamp(23rem, 52vh, 34rem); }
+  .scrolling .fi-stage { display: block; position: sticky; top: clamp(2rem, 18vh, 10rem); margin-top: 2rem; }
+  .scrolling .fi-step .fi-figure { position:absolute; width:1px; height:1px; padding:0; margin:-1px; overflow:hidden; clip-path:inset(50%); }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .fi-stage figure { animation: fi-reveal .2s ease-out; }
+  @keyframes fi-reveal { from { opacity: .55; } to { opacity: 1; } }
+}
+@media print {
+  .fi-story.scrolling, .scrolling .fi-step { display: block; min-height: 0; }
+  .scrolling .fi-stage { display:none; }
+  .scrolling .fi-step .fi-figure { position:static; width:auto; height:auto; margin:1rem 0 0; padding:1rem; overflow:visible; clip-path:none; }
+  .fi-step { break-inside: avoid; }
+  .fi-figure { print-color-adjust: exact; }
+}

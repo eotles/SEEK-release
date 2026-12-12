@@ -402,8 +402,7 @@
 }
 .guides-home .section-title { max-width:12ch; }
 .guide-list { padding:0; margin:0; list-style:none; }
-.guide-list li { border-top:1px solid #bdcfc7; }
-.guide-list li:last-child { border-bottom:1px solid #bdcfc7; }
+.guide-list li + li { border-top:1px solid #bdcfc7; }
 .guide-list a { display:flex; gap:clamp(.8rem,2vw,1.6rem); padding:1.3rem .15rem; align-items:center; text-decoration:none; color:var(--ink); }
 .guide-list a:hover strong, .guide-list a:focus-visible strong { color:var(--teal); text-decoration:underline; text-decoration-thickness:1px; }
 .guide-list svg { flex:none; width:3.4rem; height:3rem; fill:none; stroke:#307866; stroke-width:2; }

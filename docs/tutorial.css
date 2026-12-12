@@ -25,28 +25,8 @@
 }
 
 .lab-main .lab-intro {
-  display: grid;
-  grid-template-columns: 1fr auto;
-  align-items: end;
-  gap: 2rem;
   padding-block: clamp(1.75rem, 3.5vw, 3rem) clamp(1rem, 2vw, 1.75rem);
 }
-
-.lab-stepwise-link {
-  display: grid;
-  align-content: center;
-  justify-self: start;
-  gap: .2rem;
-  padding: .7rem 1rem;
-  border: 1px solid #a9c3b6;
-  border-radius: .4rem;
-  background: #f1f6ef;
-  color: var(--lab-deep);
-  text-decoration: none;
-}
-.lab-stepwise-link strong { text-decoration: underline; text-underline-offset: .18em; }
-.lab-stepwise-link span { color: var(--lab-muted); font-size: .9rem; }
-.lab-stepwise-link:hover, .lab-stepwise-link:focus-visible { background: #e3efe4; border-color: var(--lab-teal); }
 
 .lab-main .lab-kicker,
 .lab-mini,
@@ -554,14 +534,12 @@
   background: #eaf3eb;
 }
 
-.lab-generator h2,
-.lab-reading h2 {
+.lab-generator h2 {
   font-size: clamp(2rem, 3.8vw, 3.2rem);
   margin: 0.6rem 0 1rem;
 }
 
-.lab-generator-copy > p:last-child,
-.lab-reading-sections p {
+.lab-generator-copy > p:last-child {
   font-size: 1rem;
   color: var(--lab-muted);
   line-height: 1.56;
@@ -632,21 +610,24 @@
   margin-left: 0.4rem;
 }
 
-.lab-main .lab-reading {
+.lab-main .lab-stepwise {
   display: grid;
-  grid-template-columns: 0.8fr 1.3fr;
-  gap: clamp(1rem, 6vw, 5.5rem);
-  padding-block: clamp(2.25rem, 5vw, 4.4rem);
+  grid-template-columns: minmax(0, 1.1fr) minmax(0, .9fr);
+  align-items: start;
+  gap: clamp(1.2rem, 5vw, 4rem);
+  padding-block: .75rem clamp(1.6rem, 3vw, 2.5rem);
 }
-
-.lab-reading-sections {
-  display: grid;
-  gap: 1.05rem;
-}
-
-.lab-reading-sections h3 {
-  margin-bottom: 0.25rem;
-}
+.lab-stepwise h2 { font-size: clamp(1.85rem, 3.2vw, 2.65rem); }
+.lab-main .lab-stepwise p { max-width: 53ch; margin-block: .7rem 1rem; color: var(--lab-muted); line-height: 1.5; }
+.lab-stepwise-link { color: var(--lab-teal); font-weight: 650; text-underline-offset: .17em; }
+.lab-stepwise-link:hover { color: var(--lab-deep); }
+.lab-stepwise figure { min-width: 0; margin: 0; border-top: 2px solid var(--lab-teal); }
+.lab-stepwise figcaption { display: grid; gap: .1rem; margin: .55rem 0; }
+.lab-stepwise figcaption strong { font-weight: 650; }
+.lab-stepwise figcaption span { color: var(--lab-muted); font-size: .9rem; }
+.lab-stepwise ul { margin: 0; padding: 0; list-style: none; }
+.lab-stepwise li { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: .6rem; padding: .4rem 0; border-top: 1px solid var(--lab-rule); align-items: baseline; }
+.lab-stepwise li span:first-child { overflow-wrap: anywhere; }
 
 .lab-sources {
   display: flex;
@@ -670,10 +651,6 @@
 }
 
 @media (max-width: 48rem) {
-  .lab-main .lab-intro {
-    grid-template-columns: 1fr;
-    gap: 1rem;
-  }
   .lab-spec {
     display: flex;
     gap: 0.8rem 1.45rem;
@@ -695,10 +672,7 @@
   .lab-output-events {
     max-height: 18rem;
   }
-  .lab-main .lab-reading {
-    grid-template-columns: 1fr;
-    gap: 0.25rem;
-  }
+  .lab-main .lab-stepwise { grid-template-columns: 1fr; }
 }
 
 @media (max-width: 34rem) {
@@ -926,12 +900,6 @@
 .lab-prompt { margin: -.4rem 0 1rem; color: var(--lab-muted); }
 .lab-prompt summary { cursor: pointer; color: var(--lab-teal); font-weight: 600; }
 .lab-prompt .lab-events { max-width: 44rem; padding: .9rem 1rem; }
-.lab-main .lab-forecast-link { padding: 0 0 1.4rem; }
-.lab-forecast-link h2 { font-size: clamp(1.6rem, 3vw, 2.25rem); }
-.lab-forecast-link p { margin: .65rem 0; max-width: 68ch; color: var(--lab-muted); }
-.lab-forecast-link div { display: flex; flex-wrap: wrap; gap: .45rem 1.35rem; }
-.lab-forecast-link a { color: var(--lab-teal); font-weight: 600; text-underline-offset: .18em; }
-
 /* The first view reads like a patient record. Comparison tools share its history and generator. */
 .lab-main .lab-visualizer {
   border: 1px solid var(--lab-rule);
@@ -998,6 +966,3 @@
   .lab-mode-controls { max-width: 100%; }
   .lab-mode-controls button { padding-inline: .7rem; }
 }
-.lab-background { border-top: 1px solid var(--lab-rule); padding: 1rem 0; }
-.lab-background > summary { color: var(--lab-teal); cursor: pointer; font-weight: 650; }
-.lab-background .lab-reading-sections { max-width: 71ch; margin-top: 1rem; }

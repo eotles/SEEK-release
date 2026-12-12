@@ -16,7 +16,7 @@ SEEK takes inspiration from [Epic's Curiosity model](https://www.epic.com/epic/p
 
 [How medical event foundation models work](https://eotles.com/SEEK-release/overview.html) · [FAQ](https://eotles.com/SEEK-release/faq.html) · [Work with SEEK](https://eotles.com/SEEK-release/contribute.html) · [About this project](https://eotles.com/SEEK-release/project.html)
 
-[Interactive guides](https://eotles.com/SEEK-release/#guides) · [Forecast experiments](https://eotles.com/SEEK-release/experiments.html) · [Run SEEK-T on a CPU](#run-seek-t-on-a-synthetic-patient) · [Explore the release](#v000-release-components) · [Read the study](#cite-the-v000-study)
+[Interactive guides](https://eotles.com/SEEK-release/#guides) · [Forecasts](https://eotles.com/SEEK-release/forecasts.html) · [Run SEEK-T on a CPU](#run-seek-t-on-a-synthetic-patient) · [Explore the release](#v000-release-components) · [Read the study](#cite-the-v000-study)
 
 ## Run SEEK-T on a synthetic patient
 

@@ -1,3 +1,5 @@
+import {createMapTooltip} from './map-tooltip.js';
+
 // Each family comes from the category stored for that ID in the fitted vocabulary.
 // Related categories share a color; outcomes are a separate layer on the plot.
 export const tokenFamilies = [
@@ -73,7 +75,7 @@ function markerRadius(axis, col) {
   return Math.max(1.8, Math.min(3.5, .4 * (axis.edge(col + 1) - axis.edge(col))));
 }
 
-export function mountTokenMatrix(plot, onSelect) {
+export function mountTokenMatrix(plot, onSelect, describeCell) {
   const canvas = document.createElement('canvas');
   canvas.tabIndex = 0;
   canvas.setAttribute('role', 'group');
@@ -85,8 +87,33 @@ export function mountTokenMatrix(plot, onSelect) {
   const scaleNote = document.createElement('p');
   scaleNote.className = 'mh-scale-note';
   scaleNote.hidden = true;
-  plot.append(canvas, cursor, scaleNote);
-  let paths, families, axis, occurrences = [], row = 0, col = 0;
+  const tooltip = createMapTooltip(plot);
+  tooltip.element.classList.add('mh-tooltip');
+  const hover = document.createElement('span');
+  hover.className = 'mh-preview';
+  hover.hidden = true;
+  hover.setAttribute('aria-hidden', 'true');
+  plot.append(canvas, cursor, hover, tooltip.element, scaleNote);
+  let paths, families, axis, hitsByRow = [], row = 0, col = 0, previewRow = -1, previewCol = -1;
+  let touchTarget;
+
+  function clearPreview() {
+    previewRow = previewCol = -1;
+    hover.hidden = true;
+    tooltip.hide();
+  }
+
+  function preview(r, c) {
+    if (!axis || c >= (paths?.draws[r]?.tokenIds.length ?? 0) || c < 0) return clearPreview();
+    if (previewRow === r && previewCol === c) return;
+    previewRow = r; previewCol = c;
+    const {x, y} = tokenCellCenter(r, c, axis);
+    hover.style.left = x + 'px';
+    hover.style.top = y + 'px';
+    hover.hidden = false;
+    const {label, context} = describeCell(r, c);
+    tooltip.show(label, context, hover.getBoundingClientRect());
+  }
 
   function select(r, c) {
     row = r;
@@ -102,6 +129,7 @@ export function mountTokenMatrix(plot, onSelect) {
   }
 
   function paint() {
+    clearPreview();
     if (!paths?.maxLength || canvas.clientWidth <= left + right) return;
     const width = canvas.clientWidth;
     axis = createTokenAxis(paths.draws.map(draw => draw.tokenIds.length), width);
@@ -160,14 +188,20 @@ export function mountTokenMatrix(plot, onSelect) {
     ctx.strokeStyle = '#fff';
     ctx.lineWidth = 1;
     ctx.beginPath();
-    for (const hit of occurrences) {
-      const {x, y} = tokenCellCenter(hit.row, hit.start, axis);
-      const radiusX = markerRadius(axis, hit.start);
-      ctx.moveTo(x, y - 3.5);
-      ctx.lineTo(x + radiusX, y);
-      ctx.lineTo(x, y + 3.5);
-      ctx.lineTo(x - radiusX, y);
-      ctx.closePath();
+    for (const [r, hits] of hitsByRow.entries()) {
+      for (const hit of hits) {
+        const {x, y} = tokenCellCenter(r, hit.start, axis);
+        if (hit.end > hit.start) {
+          const start = axis.edge(hit.start), end = axis.edge(hit.end + 1);
+          ctx.fillRect(start, y + 3.5, end - start, 2);
+        }
+        const radiusX = markerRadius(axis, hit.start);
+        ctx.moveTo(x, y - 3.5);
+        ctx.lineTo(x + radiusX, y);
+        ctx.lineTo(x, y + 3.5);
+        ctx.lineTo(x - radiusX, y);
+        ctx.closePath();
+      }
     }
     ctx.fill();
     ctx.stroke();
@@ -175,30 +209,57 @@ export function mountTokenMatrix(plot, onSelect) {
   }
 
   new ResizeObserver(paint).observe(plot);
-  canvas.addEventListener('click', event => {
-    if (!paths?.maxLength) return;
+  function pointed(event, allowRowLabel) {
+    if (!paths?.maxLength || !axis) return;
     const rect = canvas.getBoundingClientRect();
     const x = event.clientX - rect.left, y = event.clientY - rect.top - top;
     const r = Math.floor(y / rowHeight);
     if (r < 0 || r >= paths.draws.length) return;
     // The row label selects the draw, even when its first token falls after the horizon.
-    if (x < left) { onSelect(r, col); return; }
+    if (x < left) return allowRowLabel ? [r, col] : null;
     const c = axis.columnAt(x);
     if (c < 0) return;
     // At narrow scales a diamond can cover neighboring token cells. Only
     // prefer its address when the pointer actually lands on its painted shape.
     let selected = c, nearest = Infinity;
-    for (const hit of occurrences) {
-      if (hit.row !== r) continue;
+    for (const hit of hitsByRow[r]) {
       const center = tokenCellCenter(r, hit.start, axis);
       const distance = Math.abs(x - center.x) / (markerRadius(axis, hit.start) + .5) +
         Math.abs(y + top - center.y) / 4;
       if (distance <= 1 && distance < nearest) { nearest = distance; selected = hit.start; }
     }
-    if (selected < paths.draws[r].tokenIds.length) onSelect(r, selected);
+    if (selected < paths.draws[r].tokenIds.length) return [r, selected];
+  }
+  canvas.addEventListener('pointermove', event => {
+    if (event.pointerType === 'touch') return;
+    const cell = pointed(event, false);
+    if (cell) preview(...cell);
+    else clearPreview();
+  });
+  // A mobile browser can scroll the chart between touch release and click.
+  // Keep the address under the finger; the native click confirms a tap and
+  // pointercancel discards gestures the browser took over for scrolling or zooming.
+  canvas.addEventListener('pointerdown', event => {
+    touchTarget = event.pointerType === 'touch' && event.isPrimary
+      ? {cell:pointed(event, true), pointerId:event.pointerId} : null;
+  });
+  canvas.addEventListener('pointerleave', clearPreview);
+  canvas.addEventListener('pointercancel', () => { touchTarget = null; clearPreview(); });
+  canvas.addEventListener('blur', clearPreview);
+  canvas.addEventListener('click', event => {
+    const fromTouch = event.pointerType === 'touch' || event.sourceCapabilities?.firesTouchEvents;
+    // Legacy touch-generated MouseEvents carry no pointerId.
+    const sameTouch = touchTarget && (event.pointerId == null || event.pointerId === touchTarget.pointerId);
+    const cell = sameTouch ? touchTarget.cell : fromTouch ? null : pointed(event, true);
+    touchTarget = null;
+    if (cell) {
+      onSelect(...cell);
+      preview(row, col);
+    } else clearPreview();
   });
 
   canvas.addEventListener('keydown', event => {
+    if (event.key === 'Escape') { clearPreview(); return; }
     if (!paths || event.altKey || event.metaKey || event.shiftKey) return;
     const dest = {
       ArrowLeft: [row, col - 1], ArrowRight: [row, col + 1],
@@ -206,12 +267,13 @@ export function mountTokenMatrix(plot, onSelect) {
       Home: [event.ctrlKey ? 0 : row, 0],
       End: [event.ctrlKey ? paths.draws.length - 1 : row, paths.maxLength - 1],
     }[event.key];
-    if (dest) { event.preventDefault(); onSelect(...dest); }
+    if (dest) { event.preventDefault(); onSelect(...dest); preview(row, col); }
   });
 
   return {
-    update(nextPaths, nextFamilies, nextOccurrences) {
-      paths = nextPaths; families = nextFamilies; occurrences = nextOccurrences;
+    update(nextPaths, nextFamilies, nextHitsByRow) {
+      touchTarget = null;
+      paths = nextPaths; families = nextFamilies; hitsByRow = nextHitsByRow;
       paint();
     },
     select,
