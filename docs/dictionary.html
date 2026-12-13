@@ -1,0 +1,130 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="theme-color" content="#faf9f5">
+  <meta name="description" content="Look up event names, clinical codes, and token IDs in the fitted SEEK v0.0.0 vocabulary.">
+  <title>Token dictionary · SEEK</title>
+  <link rel="icon" href="./assets/seek-mark.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="./site.css">
+  <link rel="stylesheet" href="./reading.css">
+  <link rel="stylesheet" href="./dictionary.css">
+  <link rel="stylesheet" href="./dictionary-grammar.css">
+  <script src="./navigation.js" defer></script>
+  <script type="module" src="./lab/dictionary-page.js"></script>
+</head>
+<body>
+  <a class="skip-link" href="#main">Skip to content</a>
+  <header class="site-header"><div class="wrap nav-row">
+    <a class="brand" href="./" aria-label="SEEK home"><img src="./assets/seek-mark.svg" width="36" height="36" alt=""><span>SEEK</span></a>
+    <button class="nav-toggle" type="button" aria-controls="site-nav" aria-expanded="false" hidden>Menu</button>
+    <nav aria-label="Main navigation" id="site-nav">
+      <a href="./overview.html">About MEFMs</a>
+      <a href="./tutorial.html">Trajectory lab</a>
+      <a href="./forecasts.html">Forecasts</a>
+      <a href="./contribute.html">Work with SEEK</a>
+      <details class="nav-disclosure project-nav">
+        <summary>Resources</summary>
+        <div class="nav-disclosure-links project-nav-links">
+          <a href="./dictionary.html" aria-current="page">Token dictionary</a>
+          <a href="./#release">Release catalog</a>
+          <a href="./faq.html">FAQ</a>
+          <a href="./project.html">About this project</a>
+        </div>
+      </details>
+    </nav>
+    <a class="repo-link" href="https://github.com/eotles/SEEK-release">GitHub</a>
+  </div></header>
+
+  <main id="main" class="dictionary-page wrap">
+    <header class="reading-hero">
+      <h1>Token dictionary</h1>
+      <p>Search all 1,207 tokens in the v0.0.0 vocabulary by name, clinical code or ID. Select a token to see what it represents. <a href="#grammar">See how tokens form a patient record.</a></p>
+    </header>
+    <noscript><p>Enable JavaScript to search the vocabulary, or download the fitted tokenizer below.</p></noscript>
+    <p id="dict-status" role="status"></p>
+    <div id="dict-workbench" hidden>
+      <div class="dict-filters">
+        <label for="dict-query">Search tokens
+          <input type="search" id="dict-query" autocomplete="off" placeholder="Try hematocrit, G43.719, or ID 311">
+        </label>
+        <label for="dict-category">Token category
+          <select id="dict-category"><option value="all">All categories</option></select>
+        </label>
+      </div>
+      <div id="dict-code-hits"></div>
+      <div class="dict-layout">
+        <div class="dict-browser">
+          <p id="dict-count" role="status"></p>
+          <ul id="dict-rows" role="listbox" tabindex="0" aria-label="Matching tokens" aria-controls="dict-entry" aria-describedby="dict-count dict-list-keys"></ul>
+          <p class="sr-only" id="dict-list-keys">Use the arrow keys to browse tokens, or press Enter to read the selected entry.</p>
+          <p id="dict-empty" hidden>Try another spelling or choose a different category.</p>
+        </div>
+        <article id="dict-entry" class="dict-entry" tabindex="-1" aria-label="Selected token"></article>
+      </div>
+    </div>
+    <section class="token-grammar" id="grammar" aria-labelledby="grammar-title">
+      <h2 id="grammar-title">How tokens form a patient record</h2>
+      <p>A complete SEEK v0.0.0 record starts with patient context. Between the timeline markers, the reader groups the tokens into events in chronological order.</p>
+      <ol class="grammar-stream" aria-label="Order of a complete patient record">
+        <li><strong>Patient context</strong><span>Sex, race, then one token for age and calendar year at the first visit.</span></li>
+        <li><strong>Timeline opens</strong><code>[TIMELINE_START]</code></li>
+        <li class="grammar-repeat"><strong>Event groups repeat</strong><span>Zero or more time-gap tokens, then the tokens for one event.</span></li>
+        <li><strong>Timeline closes</strong><code>[TIMELINE_END]</code></li>
+      </ol>
+
+      <h3>Inside the timeline</h3>
+      <dl class="grammar-groups">
+        <div><dt>Visits and their context</dt><dd>Encounter start and end tokens carry the visit type. Department specialty, chief complaint and symptom location each use one token when recorded.</dd></div>
+        <div><dt>Diagnoses, medications and procedures</dt><dd>Join ICD-10-CM diagnosis or ATC medication pieces from the same code system in order. Read characters 1–3, then 4–5 and 6–7 when present. A CPT procedure uses one token.</dd></div>
+        <div><dt>Measurements and result bins</dt><dd>A LOINC measurement is followed by a fitted result bin (<code>Q1</code> through <code>Q10</code>) or <code>[UNK]</code>. The bin boundaries depend on the test and unit. In the wellness visit, <a href="#token-298">white blood cell count</a> is followed by <a href="#token-24">Q7</a>.</dd></div>
+      </dl>
+
+      <div class="grammar-example" aria-labelledby="grammar-example-title">
+        <div>
+          <h3 id="grammar-example-title">One diagnosis, three tokens</h3>
+          <p>These consecutive IDs in the emergency visit encode migraine. The decimal follows the third character in the displayed ICD-10-CM code.</p>
+        </div>
+        <div class="grammar-equation" role="group" aria-label="ID 663 contributes G43, ID 691 contributes 71, and ID 432 contributes 9, forming ICD-10-CM G43.719.">
+          <div class="grammar-pieces">
+            <a href="#token-663"><code>G43</code><small>ID 663</small></a>
+            <a href="#token-691"><code>71</code><small>ID 691</small></a>
+            <a href="#token-432"><code>9</code><small>ID 432</small></a>
+          </div>
+          <span class="grammar-result"><code>G43.719</code><small>ICD-10-CM</small></span>
+        </div>
+      </div>
+
+      <details class="grammar-details">
+        <summary>Read the full emergency-visit example</summary>
+        <p>This recorded excerpt ends at discharge. Each row consumes the next IDs in the sequence.</p>
+        <table>
+          <thead><tr><th scope="col">Token IDs</th><th scope="col">What the reader reconstructs</th></tr></thead>
+          <tbody>
+            <tr><td><code>397 365 34</code></td><td>Female, White, under 18 at the first visit in 1995–1999</td></tr>
+            <tr><td><code>2</code></td><td>Timeline begins</td></tr>
+            <tr><td><code>334 332</code></td><td>Emergency visit begins, with emergency medicine as the specialty</td></tr>
+            <tr><td><code>602 416</code></td><td>Migraine is the reason for the visit. The recorded symptom location is the head.</td></tr>
+            <tr><td><code>663 691 432</code></td><td>Diagnosis <code>G43.719</code>, chronic migraine without aura, intractable, without status migrainosus</td></tr>
+            <tr><td><code>8 333</code></td><td>A gap of 1 to under 2 hours, then the emergency visit ends</td></tr>
+          </tbody>
+        </table>
+        <p><a href="./tutorial.html?case=emergency#trajectory-map">Follow this patient in the trajectory lab</a></p>
+      </details>
+      <details class="grammar-details">
+        <summary>Time gaps, record markers and parsing checks</summary>
+        <p>Time-gap tokens apply to the following event. Gaps shorter than a minute produce no token. For long gaps, the tokenizer can repeat its largest interval. <code>[DEATH]</code> marks a recorded death. <code>[PATIENT_SEPARATOR]</code> separates packed records, and <code>[PAD]</code> fills unused input positions.</p>
+        <p>The parser flags out-of-order code pieces, a measurement without its result token, a bin on its own, and encounter ends without a matching open visit. A complete patient record must close its visits and its timeline.</p>
+        <p><a href="https://github.com/eotles/SEEK-release/blob/main/consumer-source/src/seek/inference/parsing.py">Read the release parser</a></p>
+      </details>
+    </section>
+    <p class="dict-sources"><a href="./lab/terminology.html">Clinical names and sources</a>
+      <a href="https://huggingface.co/datasets/eotles/SEEK-dataset/tree/e70707c4d36dce21dd1c780c650ff627972010de/tokenizer">Fitted tokenizer files</a></p>
+  </main>
+  <footer class="site-footer"><div class="wrap">
+        <span>SEEK · Synthetic EHR Event Kit</span>
+        <nav class="footer-nav" aria-label="Project resources"><a href="./contribute.html">Work with SEEK</a><a href="./project.html">About this project</a><a href="./project.html#contribute">Contribute</a></nav>
+      </div></footer>
+</body>
+</html>

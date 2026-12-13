@@ -1,4 +1,4 @@
-// This panel is loaded only if an archived patient trace is unavailable.
+// Load these controls when a visitor requests local draws or an archive is unavailable.
 // Input files and newly sampled histories are processed in this browser.
 function el(tag, text, className) {
   const item = document.createElement(tag);
@@ -71,8 +71,9 @@ export function mountForecastFallback(host, {patient, language, onResult, onRetr
   traceInput.type = 'file'; traceInput.accept = '.json,application/json';
   traceInput.hidden = true;
   open.addEventListener('click', () => traceInput.click());
-  retry.addEventListener('click', onRetry);
-  actions.append(start, open, retry, traceInput);
+  if (onRetry) retry.addEventListener('click', onRetry);
+  actions.append(start, open, traceInput);
+  if (onRetry) actions.append(retry);
 
   const options = el('details');
   options.append(el('summary', 'Local sampling details'));
@@ -90,7 +91,9 @@ export function mountForecastFallback(host, {patient, language, onResult, onRetr
   const bar = el('progress'); bar.setAttribute('aria-label', 'Local operation progress'); bar.hidden = true;
   const cancel = action('Cancel'); cancel.hidden = true;
   progress.append(message, bar, cancel);
-  host.replaceChildren(title, explanation, actions, options, progress, source);
+  host.replaceChildren();
+  if (onRetry) host.append(title, explanation);
+  host.append(actions, options, progress, source);
 
   function running(value) {
     start.disabled = open.disabled = retry.disabled = checkpoint.disabled = value;
@@ -111,7 +114,7 @@ export function mountForecastFallback(host, {patient, language, onResult, onRetr
   }
   cancel.addEventListener('click', () => {
     operation?.abort(); operation = null;
-    message.textContent = 'Canceled. The archived outcome estimates are still displayed.';
+    message.textContent = 'Canceled.';
     running(false); start.focus();
   });
 

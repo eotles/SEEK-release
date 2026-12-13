@@ -1,0 +1,104 @@
+.mefm-page { padding-bottom: clamp(3rem, 7vw, 6rem); }
+.mefm-page h1, .mefm-page h2, .mefm-figure figcaption {
+  margin: 0; font-family: var(--serif); font-weight: 400;
+  line-height: 1.07; letter-spacing: -.045em; text-wrap: balance;
+}
+.mefm-intro { padding: clamp(2.25rem, 5vw, 4rem) 0 clamp(1.8rem, 3.5vw, 3rem); border-bottom: 1px solid var(--rule); }
+.mefm-intro h1 { max-width: 20ch; font-size: clamp(2.75rem, 6vw, 5.25rem); }
+.mefm-intro p { max-width: 57ch; margin: 1rem 0 0; font-size: clamp(1.1rem, 1.6vw, 1.35rem); color: var(--muted); }
+.mefm-page h2 { font-size: clamp(2.15rem, 3.8vw, 3.55rem); }
+.mefm-copy p { max-width: 62ch; margin: .85em 0 0; line-height: 1.64; }
+.mefm-copy a { font-weight: 600; }
+.mefm-copy > a { display: inline-block; margin-top: 1rem; }
+.mefm-page [data-moved-section]:not(:target) { display: none; }
+
+/* Each node stays in the same left-to-right time coordinate system. */
+.mefm-sticky { display: none; }
+.mefm-chapter { padding: 2.3rem 0; border-bottom: 1px solid var(--rule); }
+.mefm-chapter figure { margin: 1.5rem 0 0; }
+.mefm-chapter figcaption { font-size: 1.65rem; }
+.mefm-chapter figure > p { max-width: 62ch; }
+.diagram-fallback { display: flex; justify-content: space-around; gap: .4rem; padding: 1.25rem .6rem; margin-top: .7rem; border-radius: .5rem; color: #d9ede1; background: #12343e; }
+.diagram-fallback span { flex: 1; text-align: center; font-size: .9rem; }
+.diagram-fallback svg { display: block; width: 1.9rem; height: 1.9rem; margin: 0 auto .45rem; }
+.has-diagrams .diagram-fallback { display: none; }
+.has-diagrams .mefm-figure { position: relative; }
+.has-diagrams .mefm-figure > figcaption,
+.has-diagrams .mefm-figure > p, .is-scrolling .mefm-figure {
+  position: absolute; overflow: hidden; width: 1px; height: 1px;
+  padding: 0; margin: -1px; clip-path: inset(50%); white-space: nowrap;
+}
+.mefm-still, .mefm-sticky {
+  background: #12343e; color: #f3f6ed; border-radius: .7rem;
+  padding: clamp(.9rem, 2.35vw, 2rem);
+}
+.diagram-title {
+  font-family: var(--serif); font-size: clamp(1.5rem, 2.6vw, 2.2rem);
+  line-height: 1.1; letter-spacing: -.038em; margin: 0 0 .38rem;
+}
+.diagram-caption { color: #d4e3dc; font-size: clamp(.9rem,1.15vw,1rem); line-height: 1.35; border-top: 1px solid #426369; padding-top: .68rem; }
+.mefm-canvas { display: block; width: 100%; height: auto; overflow: visible; }
+.mefm-canvas text { fill: #eaf4eb; font: 17px var(--sans); }
+.mefm-canvas .secondary, .mefm-canvas .bin-label { fill: #bed3cf; font-size: 15px; }
+.mefm-canvas .node-label, .mefm-canvas .context-label, .mefm-canvas .branch-label { font-weight: 600; }
+.mefm-canvas .branch-label { font-size: 16px; }
+.mefm-canvas .diagram-line { fill: none; stroke: #82b5a9; stroke-width: 2.1; stroke-linecap: round; stroke-linejoin: round; }
+.mefm-canvas .axis { stroke: #749190; stroke-width: 1.2; }
+.mefm-canvas .event-node { color: #d2ecdf; }
+.mefm-canvas .event-node circle { fill: #193e46; stroke: #8fb8aa; stroke-width: 1.8; }
+.mefm-canvas .encounter-anchor { color: #fff2d0; }
+.mefm-canvas .encounter-anchor circle { fill: #4a483b; stroke: #e5bd76; }
+.mefm-canvas .diagram-token rect { fill: #234951; stroke: #719a95; stroke-width: 1.2; }
+.mefm-canvas .diagram-token .number { fill: #e2f3e8; font: 600 16px var(--mono); }
+.mefm-canvas .diagram-token.unknown rect { stroke-dasharray: 4 3; fill: #12343e; }
+.mefm-canvas .predicted rect, .mefm-canvas .sampled-prefix rect { fill: #badbb5; stroke: #d4edc7; }
+.mefm-canvas .predicted .number, .mefm-canvas .sampled-prefix .number { fill: #16392d; }
+.mefm-canvas .model-glyph { color: #ffc67f; }
+.mefm-canvas .model-glyph > rect { fill: #493f35; stroke: #e2b376; stroke-width: 1.8; }
+.mefm-canvas .model-name { fill: #ffdfab; font: 600 12px var(--mono); letter-spacing: .055em; }
+.mefm-canvas .flow-dot { fill: #f5c883; }
+.mefm-canvas .return-line { stroke: #b6d5ab; stroke-dasharray: 4 5; stroke-width: 1.5; }
+.mefm-canvas .cutoff-fill { fill: #24504f; opacity: .68; }
+.mefm-canvas .cutoff-rule { stroke: #c7d8a6; stroke-width: 1.25; stroke-dasharray: 4 5; }
+.mefm-canvas .sample-path { stroke: #9bcab5; }
+.mefm-canvas .generated circle { stroke-dasharray: 4 3; }
+.mefm-canvas .hit circle, .mefm-canvas .cohort-bar { fill: #b6d8b2; }
+.mefm-canvas .hit { color: #16392d; }
+.mefm-canvas .cohort { color: #afd0c2; }
+.mefm-canvas .bar-value { font: 600 15px var(--mono); }
+.mefm-canvas .reference-line { stroke: #91a9aa; stroke-width: 1.5; stroke-dasharray: 4 5; }
+.mefm-canvas .access-marker { color: #ecd4a3; }
+.mefm-canvas .access-marker circle { fill: #3e4139; stroke: #c1a77c; stroke-width: 1.2; }
+.mefm-canvas .trial-link { stroke: #aad3ac; }
+.mefm-canvas .sampling-trial rect { fill: #badbb5; }
+.mefm-canvas .trial-label { fill: #16392d; font-size: 16px; font-weight: 600; }
+@media (min-width: 53.01rem) {
+  .mefm-story { --column-gap: clamp(2.5rem,5vw,5rem); }
+  .mefm-chapter, .mefm-story.is-scrolling { display: grid; grid-template-columns: minmax(0, .8fr) minmax(0, 1.2fr); gap: var(--column-gap); align-items: start; }
+  .mefm-chapter { align-items: center; }
+  .mefm-chapter figure { margin: 0; }
+}
+@media screen and (min-width: 53.01rem) {
+  .is-scrolling .mefm-chapter { display: block; min-height: 94vh; min-height: 94svh; padding-block: 2.3rem; }
+  .is-scrolling #learning { min-height: 108svh; }
+  .is-scrolling #generation { min-height: 160svh; }
+  .is-scrolling .mefm-copy { position: sticky; top: max(1.6rem, 22vh); }
+  .is-scrolling .mefm-sticky { display: block; position: sticky; top: max(1rem,15vh); margin-block: 2.3rem; }
+}
+@media screen and (max-width: 53rem) {
+  .is-scrolling { display: flex; flex-direction: column; }
+  .is-scrolling .mefm-sticky { order: -1; display: block; position: sticky; z-index: 1; top: 0; margin: 0 max(-.55rem, -2vw); border-radius: 0 0 .65rem .65rem; }
+  .mefm-canvas { max-height: 32svh; }
+  .is-scrolling .mefm-chapter { min-height: 85svh; padding-block: 1.6rem 2.6rem; }
+  .is-scrolling #generation { min-height: 135svh; }
+  .is-scrolling .mefm-copy { position: sticky; top: calc(var(--stage-height, 15rem) + 1rem); }
+  .mefm-page h2 { font-size: clamp(1.9rem,6.5vw,2.45rem); }
+}
+@media print {
+  .mefm-page { width: 100%; }
+  .mefm-story.is-scrolling, .is-scrolling .mefm-chapter { display: block; }
+  .mefm-story .mefm-sticky { display: none; }
+  .mefm-chapter { break-inside: avoid; }
+  .is-scrolling .mefm-figure { position: relative; width: auto; height: auto; clip-path: none; white-space: normal; }
+  .mefm-still { print-color-adjust: exact; }
+}

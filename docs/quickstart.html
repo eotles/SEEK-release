@@ -1,0 +1,185 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width,initial-scale=1">
+    <meta name="theme-color" content="#faf9f5">
+    <meta name="description" content="Run the SEEK-T CPU quickstart, then follow one synthetic patient through a longer Python tutorial.">
+    <title>CPU quickstart and patient tutorial · SEEK</title>
+    <link rel="icon" href="./assets/seek-mark.svg" type="image/svg+xml">
+    <link rel="stylesheet" href="./site.css">
+    <link rel="stylesheet" href="./reading.css">
+    <link rel="stylesheet" href="./quickstart.css">
+    <script src="./navigation.js" defer></script>
+  </head>
+  <body>
+    <a class="skip-link" href="#main">Skip to content</a>
+    <header class="site-header">
+      <div class="wrap nav-row">
+        <a class="brand" href="./" aria-label="SEEK home"><img src="./assets/seek-mark.svg" width="36" height="36" alt=""><span>SEEK</span></a>
+        <button class="nav-toggle" type="button" aria-controls="site-nav" aria-expanded="false" hidden>Menu</button>
+        <nav aria-label="Main navigation" id="site-nav">
+          <a href="./overview.html">About MEFMs</a>
+          <a href="./tutorial.html">Trajectory lab</a>
+          <a href="./forecasts.html">Forecasts</a>
+          <a href="./contribute.html" aria-current="location">Work with SEEK</a>
+          <details class="nav-disclosure project-nav">
+            <summary>Resources</summary>
+            <div class="nav-disclosure-links project-nav-links">
+              <a href="./dictionary.html">Token dictionary</a>
+              <a href="./#release">Release catalog</a>
+              <a href="./faq.html">FAQ</a>
+              <a href="./project.html">About this project</a>
+            </div>
+          </details>
+        </nav>
+        <a class="repo-link" href="https://github.com/eotles/SEEK-release">GitHub</a>
+      </div>
+    </header>
+    <main id="main" class="reading-page wrap">
+      <header class="reading-hero">
+        <a href="./contribute.html" class="guide-parent">Work with SEEK</a>
+        <h1>Run SEEK on a CPU</h1>
+        <p>Check your installation with an eight-token run. Then use the same model to sample two futures after a synthetic patient’s sore-throat visit.</p>
+      </header>
+      <div class="reading-layout">
+        <nav class="reading-index" aria-label="On this page">
+          <a href="#quickstart">CPU quickstart</a>
+          <a href="#tutorial">Three-visit patient tutorial</a>
+        </nav>
+        <div class="reading-body cpu-guide">
+          <section id="quickstart">
+            <h2>CPU quickstart</h2>
+            <p>Give SEEK-T the first 32 tokens from a synthetic training record. The release script generates eight more and shows what came next in the original record.</p>
+            <h3 id="setup">Set up ai-research-env</h3>
+            <p>Both examples run directly in <a href="https://github.com/eotles/ai-research-env">ai-research-env</a>. Its portable environment includes Python, PyTorch, Transformers, PyArrow and the Hugging Face download tool. If you already have it, skip to the activation command.</p>
+            <details class="quickstart-output">
+              <summary>Install the portable environment for the first time</summary>
+              <p>In a terminal with Git and Conda, install the lockfile that specifies the packages for your platform.</p>
+              <figure class="code-sample">
+                <figcaption>Terminal</figcaption>
+                <pre tabindex="0"><code>git clone https://github.com/eotles/ai-research-env.git
+conda install -n base -c conda-forge 'conda-lock=3.*'
+conda run -n base conda-lock install --name ai-research-env ai-research-env/conda-lock.yml</code></pre>
+              </figure>
+              <p>The <a href="https://github.com/eotles/ai-research-env#install-from-the-portable-lockfile">portable installation guide</a> also covers micromamba. For a ready-to-use shell, including on Windows with Docker Desktop, open the <a href="https://github.com/eotles/ai-research-env#run-the-portable-docker-image">portable Docker image</a> and run the SEEK commands there.</p>
+            </details>
+            <p>Activate the environment in your shell. The portable Docker shell already has it active. For a micromamba installation, use <code>micromamba activate ai-research-env</code>.</p>
+            <figure class="code-sample">
+              <figcaption>Conda terminal</figcaption>
+              <pre tabindex="0"><code>conda activate ai-research-env</code></pre>
+            </figure>
+            <p>In that environment, use a Bash-compatible terminal to download the small model and its example records. If you already have SEEK, start at the repository root and run just the last line.</p>
+            <figure class="code-sample">
+              <figcaption>Terminal</figcaption>
+              <pre tabindex="0"><code>git clone https://github.com/eotles/SEEK-release.git
+cd SEEK-release
+scripts/seek_get.sh SEEK-T sample-dataset</code></pre>
+            </figure>
+            <p>The last command verifies the 26 MB checkpoint and the matching 32-patient sample. Once it reports <code>verified</code> for both downloads, run the model.</p>
+            <figure class="code-sample">
+              <figcaption>Terminal</figcaption>
+              <pre tabindex="0"><code>python -B consumer-source/scripts/try_seek_release.py &#92;
+  --model downloads/SEEK-T --sample downloads/sample-dataset &#92;
+  --device cpu --prompt-tokens 32 --new-tokens 8</code></pre>
+            </figure>
+            <p>The command prints JSON. The history ends partway through a medication code. Look for <code>ATC//4-5//AC</code> in both <code>observed_next_token</code> and the first entry in <code>generated</code>. Here the model’s highest-probability next token matches the recorded code fragment.</p>
+            <details class="quickstart-output">
+              <summary>Check the expected output</summary>
+              <figure class="code-result">
+                <figcaption>Last two fields of the JSON output</figcaption>
+                <pre tabindex="0"><samp>  "observed_next_token": "ATC//4-5//AC",
+  "generated": [
+    "ATC//4-5//AC",
+    "ATC//6-7//01",
+    "TIME//15m-1h",
+    "ENCOUNTER_END//OUTPATIENT",
+    "TIME//3mo-6mo",
+    "TIME//3mo-6mo",
+    "TIME//3mo-6mo",
+    "TIME//3mo-6mo"
+  ]</samp></pre>
+              </figure>
+              <p>The outputs on this page were reproduced on Linux x86-64 using the <a href="https://github.com/eotles/ai-research-env/blob/254afa918190c9ce12bb15c84beaf84e42192dae/conda-lock.yml">portable environment lockfile</a> with PyTorch 2.5.1 and Transformers 4.48.3.</p>
+            </details>
+          </section>
+          <section id="tutorial">
+            <h2>Three-visit patient tutorial</h2>
+            <p>A synthetic patient visits for bronchitis, has a wellness visit, then returns with a sore throat. What visit might come next? Generate two possible futures and compare them with the rest of the patient’s record.</p>
+            <p>Complete the <a href="#setup">environment setup and downloads</a> above. From the repository root with <code>ai-research-env</code> active, type <code>python</code> in the terminal and press Enter. Run each block below in that same Python session.</p>
+            <h3 id="history">Read the three visits</h3>
+            <p>Open the same patient as the <a href="./tutorial.html?case=three-visits#trajectory-map">trajectory lab</a>. Row 29 in the sample holds the full history. Give the model only the first 30 tokens, ending at the close of the third visit.</p>
+            <figure class="code-sample">
+              <figcaption>Python</figcaption>
+              <pre tabindex="0"><code>import pyarrow.parquet as pq
+
+rows = pq.read_table("downloads/sample-dataset/examples/train/0.parquet")
+history = rows["token_ids"][29].as_py()
+prompt = history[:30]
+
+vocab = pq.read_table("downloads/SEEK-T/vocabulary.parquet").to_pylist()
+tokens = {row["token_id"]: row["token"] for row in vocab}
+
+def visits(ids):
+    return [tokens[i].split("//")[1] for i in ids
+            if tokens[i].startswith("ENCOUNTER_START//")]
+
+print(visits(prompt))
+print(tokens[prompt[-1]])</code></pre>
+            </figure>
+            <figure class="code-result">
+              <figcaption>Expected output</figcaption>
+              <pre tabindex="0"><samp>['AMBULATORY', 'WELLNESS', 'AMBULATORY']
+ENCOUNTER_END//AMBULATORY</samp></pre>
+            </figure>
+            <p>The list shows where visits began. The model also sees the tokens in between, including diagnoses, elapsed time and a test recorded during the sore-throat visit. You can look up each token in the <a href="./dictionary.html">token dictionary</a>.</p>
+            <h3 id="generate">Generate one possible future</h3>
+            <p>Load the verified weights. The lab’s sampling function asks SEEK-T for its next-token probabilities, draws one token, then repeats with that token added to the history. A seed lets you reproduce the same sequence of draws.</p>
+            <figure class="code-sample">
+              <figcaption>Python</figcaption>
+              <pre tabindex="0"><code>import torch
+from transformers import Qwen2ForCausalLM
+from scripts.pages.build_tutorial import rollout
+
+torch.set_num_threads(1)
+model = Qwen2ForCausalLM.from_pretrained(
+    "downloads/SEEK-T/checkpoint", local_files_only=True,
+    torch_dtype=torch.float32, attn_implementation="eager",
+).eval()
+first = rollout(model, prompt, seed=42, temperature=0.8, limit=32)
+print([tokens[i] for i in first[:3]])</code></pre>
+            </figure>
+            <figure class="code-result">
+              <figcaption>First three generated tokens</figcaption>
+              <pre tabindex="0"><samp>['TIME//3mo-6mo', 'TIME//3mo-6mo', 'ENCOUNTER_START//WELLNESS']</samp></pre>
+            </figure>
+            <p>SEEK-T first writes two time gaps, then opens a wellness visit. The 32-token budget counts every token, including visit boundaries and gaps.</p>
+            <h3 id="compare">Compare the visits</h3>
+            <p>Keep the patient and model fixed. Change the seed for a second future, then look at the next 32 tokens in the original synthetic record.</p>
+            <figure class="code-sample">
+              <figcaption>Python</figcaption>
+              <pre tabindex="0"><code>second = rollout(model, prompt, seed=44, temperature=0.8, limit=32)
+observed = history[len(prompt):len(prompt) + 32]
+
+print("Seed 42:", visits(first))
+print("Seed 44:", visits(second))
+print("Observed:", visits(observed))</code></pre>
+            </figure>
+            <figure class="code-result">
+              <figcaption>Visit starts in each continuation</figcaption>
+              <pre tabindex="0"><samp>Seed 42: ['WELLNESS', 'WELLNESS', 'WELLNESS', 'WELLNESS', 'AMBULATORY']
+Seed 44: ['WELLNESS', 'WELLNESS', 'WELLNESS', 'AMBULATORY']
+Observed: ['WELLNESS', 'AMBULATORY', 'WELLNESS', 'WELLNESS', 'EMERGENCY']</samp></pre>
+            </figure>
+            <p>Both draws reproduce the next visit type. Each then generates another wellness visit, while the next recorded visit was ambulatory. A fixed number of tokens can span a different amount of time in each path.</p>
+            <p>The <a href="./experiments.html">patient forecast</a> uses 32 futures per held-out patient to estimate how often a visit occurs within a chosen time window.</p>
+          </section>
+        </div>
+      </div>
+    </main>
+    <footer class="site-footer"><div class="wrap">
+        <span>SEEK · Synthetic EHR Event Kit</span>
+        <nav class="footer-nav" aria-label="Project resources"><a href="./contribute.html">Work with SEEK</a><a href="./project.html">About this project</a><a href="./project.html#contribute">Contribute</a></nav>
+      </div></footer>
+  </body>
+</html>

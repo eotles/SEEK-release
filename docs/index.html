@@ -27,6 +27,7 @@
     <link rel="stylesheet" href="./site.css" />
     <link rel="stylesheet" href="./home.css" />
     <script type="module" src="./catalog.js"></script>
+    <script src="./moved-section.js" defer></script>
     <script src="./navigation.js" defer></script>
   </head>
   <body>
@@ -36,12 +37,21 @@
         <a class="brand" href="./" aria-label="SEEK home"
           ><img src="./assets/seek-mark.svg" width="36" height="36" alt="" /><span>SEEK</span></a
         >
-        <nav aria-label="Main navigation">
+        <button class="nav-toggle" type="button" aria-controls="site-nav" aria-expanded="false" hidden>Menu</button>
+        <nav aria-label="Main navigation" id="site-nav">
           <a href="./overview.html">About MEFMs</a>
-          <a href="./contribute.html">Use SEEK</a>
           <a href="./tutorial.html">Trajectory lab</a>
-          <a href="./experiments.html">Forecasts</a>
-          <details class="project-nav"><summary>Project</summary><div class="project-nav-links"><a href="./#guides">Technical guides</a><a href="./#release">Release catalog</a><a href="./faq.html">FAQ</a><a href="./contribute.html#contributors">Contributors</a><a href="./#references">Citation &amp; credits</a></div></details>
+          <a href="./forecasts.html">Forecasts</a>
+          <a href="./contribute.html">Work with SEEK</a>
+          <details class="nav-disclosure project-nav">
+            <summary>Resources</summary>
+            <div class="nav-disclosure-links project-nav-links">
+              <a href="./dictionary.html">Token dictionary</a>
+              <a href="#release">Release catalog</a>
+              <a href="./faq.html">FAQ</a>
+              <a href="./project.html">About this project</a>
+            </div>
+          </details>
         </nav>
         <a class="repo-link" href="https://github.com/eotles/SEEK-release">GitHub</a>
       </div>
@@ -56,22 +66,19 @@
             </h1>
             <p class="hero-deck">
               A medical event foundation model (MEFM) learns from the sequence of visits, tests, and treatments
-              in many patients’ records. Once trained, the same model can help answer different questions.
-              How likely is someone to return to the emergency department in the month after going home?
-              How many visits might a clinic expect from a group of patients?
+              in patients’ records. Given one person’s history, it can generate many possible futures.
+              How many of those futures include a return to the emergency department within a month?
+              Across a group of patients, how many visits might a clinic expect?
             </p>
             <p class="hero-deck">
-              Medical records hold information people share in confidence. Health systems protect that
-              privacy by carefully managing access to records and the models trained on them. SEEK trains
-              its models on simulated patient histories and makes the histories, models, and code available together.
-              Researchers can study what MEFMs learn and compare ways to build and test them on the same
-              cases without using anyone’s personal medical record.
+              Real medical histories are sensitive. SEEK uses simulated patients so researchers can share
+              the records, trained models, and code together. Anyone can repeat an experiment or test a
+              different method on the same cases.
             </p>
           </div>
           <nav class="home-paths" aria-label="Explore SEEK">
-            <a href="./overview.html"><strong>Learn how MEFMs work</strong><span>See how a patient’s history becomes a forecast.</span></a>
-            <a href="./contribute.html"><strong>Use SEEK in your research</strong><span>Get the data, models, and pipeline code.</span></a>
-            <a href="https://github.com/eotles/SEEK-release/blob/main/docs/agents.md"><strong>Work with a coding agent</strong><span>Paste <code>https://eotles.com/SEEK-release/agents.md</code> into Claude Code, Codex, or another agent.</span></a>
+            <a href="./overview.html"><strong>Learn how MEFMs work</strong><span>Follow a sore-throat visit from the record to a forecast.</span></a>
+            <a href="./contribute.html"><strong>Work with SEEK</strong><span>Run a model on your computer, train your own, or test a forecasting method.</span></a>
           </nav>
           <figure class="lab-figure">
             <div class="fig-title">
@@ -97,46 +104,25 @@
               alt="One line marks the observed history. At the last observed event, three colored paths branch into possible continuations."
             />
             <figcaption>
-              Imagine the last dot marks someone going home after a visit. Each branch shows a different
-              sequence of events the model might generate from there.
+              All three paths start with the same history at the end of a visit.
             </figcaption>
           </figure>
         </div>
       </section>
-      <div class="stats" aria-label="SEEK v0.0.0 in numbers">
-        <dl class="wrap">
-          <div class="stat">
-            <dt>Synthetic patients</dt>
-            <dd>114,775</dd>
-          </div>
-          <div class="stat">
-            <dt>Released checkpoints</dt>
-            <dd>7</dd>
-          </div>
-          <div class="stat">
-            <dt>Model sizes</dt>
-            <dd>4</dd>
-          </div>
-          <div class="stat">
-            <dt>Context length, tokens</dt>
-            <dd>8,192</dd>
-          </div>
-        </dl>
-      </div>
       <section class="wrap guides-home" id="guides" aria-labelledby="guides-title">
-        <div><h2 class="section-title" id="guides-title">Technical guides</h2></div>
+        <div><h2 class="section-title" id="guides-title">Explore SEEK in your browser</h2></div>
         <ul class="guide-list">
-          <li><a href="./pipeline.html">
-            <svg viewBox="0 0 56 48" aria-hidden="true"><path d="M13 8v32m0-24h13m-13 8h23m-23 8h16"/><g><circle cx="13" cy="8" r="3"/><circle cx="13" cy="24" r="3"/><circle cx="13" cy="40" r="3"/></g></svg>
-            <span><strong>Follow the release pipeline</strong><small>Trace a synthetic record from simulation through training and evaluation. Find the code and artifacts at each stage.</small></span>
-          </a></li>
-          <li><a href="./generation.html">
+          <li><a href="./tutorial.html?case=three-visits#trajectory-map">
             <svg viewBox="0 0 56 48" aria-hidden="true"><path d="M5 24h13c9 0 12-14 22-14h10M18 24h32M18 24c9 0 12 14 22 14h10"/><g><circle cx="18" cy="24" r="3"/><circle cx="43" cy="10" r="3"/><circle cx="43" cy="38" r="3"/></g></svg>
-            <span><strong>Choose the next token</strong><small>Step into the sampling loop. Make a choice and see how it changes the probabilities for the rest of the trajectory.</small></span>
+            <span><strong>Follow one patient</strong><small>Compare a sampled future after the sore-throat visit with the original record.</small></span>
+          </a></li>
+          <li><a href="./population.html">
+            <svg viewBox="0 0 56 48" aria-hidden="true"><path d="M5 39h46M9 37V28h5v9m5 0V16h5v21m5 0V8h5v29m5 0V22h5v15"/></svg>
+            <span><strong>Forecast visits for a group</strong><small>How many visits might 32 patients make after emergency discharge?</small></span>
           </a></li>
           <li><a href="./model.html">
             <svg viewBox="0 0 56 48" aria-hidden="true"><path d="M8 14l20-8 20 8-20 8zM8 23l20 8 20-8M8 32l20 8 20-8"/></svg>
-            <span><strong>Look inside SEEK-T</strong><small>Inspect a real forward pass through the transformer. Explore how each layer represents a token in its patient history.</small></span>
+            <span><strong>Look inside SEEK-T</strong><small>Inspect how the model reads earlier events and assigns probabilities to the next token.</small></span>
           </a></li>
         </ul>
       </section>
@@ -144,15 +130,35 @@
         <div class="release-heading" id="model">
           <div>
             <p class="eyebrow">Release v0.0.0</p>
-            <h2 class="section-title" id="catalog-title">Explore the release</h2>
+            <h2 class="section-title" id="catalog-title">Release catalog</h2>
             <p>
-              Find the checkpoint, patient histories, and evaluation cases you need to reproduce an
-              experiment.
+              Download the exact components used in the study. The
+              <a href="./pipeline.html">release pipeline</a> shows how the records, tokenizer, weights, and benchmarks fit together.
             </p>
           </div>
           <a class="release-tag" href="https://github.com/eotles/SEEK-release/releases/tag/v0.0.0"
             >View release notes</a
           >
+        </div>
+        <div class="stats">
+          <dl aria-label="SEEK v0.0.0 in numbers">
+            <div class="stat">
+              <dt>Synthetic patients</dt>
+              <dd>114,775</dd>
+            </div>
+            <div class="stat">
+              <dt>Released checkpoints</dt>
+              <dd>7</dd>
+            </div>
+            <div class="stat">
+              <dt>Model sizes</dt>
+              <dd>4</dd>
+            </div>
+            <div class="stat">
+              <dt>Context length, tokens</dt>
+              <dd>8,192</dd>
+            </div>
+          </dl>
         </div>
         <div class="catalog-filters" role="group" aria-label="Filter release components" hidden>
           <button type="button" data-filter="all" aria-controls="catalog-list" aria-pressed="false">
@@ -356,100 +362,16 @@
           </li>
         </ul>
       </section>
-      <section class="study content-section" id="open-research" aria-labelledby="study-title">
-        <div class="wrap study-grid">
-          <div>
-            <p class="eyebrow">Methods development</p>
-            <h2 class="section-title" id="study-title">What changes a forecast?</h2>
-          </div>
-          <div class="study-content">
-            <p>
-              What can MEFMs learn from years of visits, medications, and
-              measurements? SEEK lets researchers change how events and time are encoded, how a
-              model is trained, or how it samples possible futures. The released cohort and
-              benchmarks give those experiments a common point of comparison.
-            </p>
-            <p>
-              The first study varied model size, training exposure, and the number of futures sampled
-              for each patient. With the same histories and held-out outcomes, a team can now test
-              its own method for estimating disease risk, then take the code and evaluation protocol
-              to its health system to see which findings carry over.
-            </p>
-            <div class="resource-links">
-              <a
-                href="https://github.com/eotles/SEEK-release/blob/be8568eec25955a95c06384465218880280324ad/manuscript/v0.0.0/SEEK-manuscript.pdf"
-                >Manuscript</a
-              ><a
-                href="https://github.com/eotles/SEEK-release/blob/4f029b199c9fee1426a1f12407962459010ea429/manuscript/v0.0.0/SEEK-supplement.pdf"
-                >Supplement</a
-              ><a href="https://github.com/eotles/SEEK-release/blob/main/docs/v0.0.0-pipeline.md"
-                >Pipeline guide</a>
-              <a href="https://github.com/eotles/SEEK-release/tree/main/source/src/seek/training">Training code</a>
-              <a href="https://github.com/eotles/SEEK-release/tree/main/source/src/seek/evaluation">Forecast evaluation code</a>
-            </div>
-          </div>
-        </div>
-      </section>
-      <section class="wrap content-section more-grid" aria-label="Project versions and references">
-        <div id="releases">
-          <h2 class="sub-title">Release history</h2>
-          <details open>
-            <summary><strong>v0.0.0</strong> Feasibility study</summary>
-            <p>
-              The December 2026 release includes four model sizes and repeated-training experiments for
-              SEEK-M and SEEK-L. All seven checkpoints passed the packaged CPU quickstart on eFabric.
-              <a href="https://github.com/eotles/SEEK-release#run-seek-t-on-a-synthetic-patient"
-                >Run the CPU quickstart</a
-              >.
-            </p>
-          </details>
-          <details>
-            <summary><strong>v0.1.0</strong> Population scale · planned</summary>
-            <p>
-              The target is 118 million eligible synthetic adults, with 90% allocated to training and
-              10% to held-out evaluation. Plans include a newly fitted tokenizer and at least one full
-              training pass for each model size.
-            </p>
-          </details>
-          <details>
-            <summary><strong>v1.0.0</strong> Event representation · planned</summary>
-            <p>
-              A later study will explore a richer representation of clinical events inspired by
-              <a href="https://arxiv.org/abs/2611.15710">Curiosity-0826-4B</a>.
-            </p>
-          </details>
-        </div>
-        <div id="references">
-          <h2 class="sub-title">Citation &amp; credits</h2>
-          <p>
-            Ötleş E.
-            <cite
-              >SEEK: Open Medical-Event Foundation Models and a Development and Evaluation Platform for
-              Longitudinal Clinical Forecasting.</cite
-            >
-            SEEK v0.0.0, December 3, 2026.
-          </p>
-          <div class="resource-links">
-            <a href="https://github.com/eotles/SEEK-release/blob/main/manuscript/v0.0.0/citation.bib"
-              >BibTeX</a
-            ><a href="https://github.com/eotles/SEEK-release/blob/main/source/docs/release/LICENSING.md"
-              >Licenses and attribution</a
-            ><a href="./contribute.html#contributors">Meet the contributors</a>
-          </div>
-          <p class="credit">
-            Developed independently using
-            <a href="https://github.com/synthetichealth/synthea">Synthea</a>, with methodological inspiration from
-            <a href="https://doi.org/10.1038/s41746-024-01235-0">ETHOS</a> and the
-            <a href="https://arxiv.org/abs/2508.12104v3">Curiosity study</a>. Project page by
-            Erkin Ötleş and the SEEK contributors, licensed under
-            <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>.
-          </p>
-        </div>
-      </section>
+      <div class="wrap moved-resources">
+        <p id="open-research" data-moved-section><a href="./project.html#study">Read the SEEK study and supplement</a></p>
+        <p id="study-title" data-moved-section><a href="./project.html#study">Read the SEEK study and supplement</a></p>
+        <p id="releases" data-moved-section><a href="./project.html#releases">See the release history and planned studies</a></p>
+        <p id="references" data-moved-section><a href="./project.html#citation">Find the citation and project credits</a></p>
+      </div>
     </main>
     <footer class="site-footer"><div class="wrap">
         <span>SEEK · Synthetic EHR Event Kit</span>
-        <nav class="footer-nav" aria-label="Project resources"><a href="./overview.html">About MEFMs</a><a href="./faq.html">FAQ</a><a href="./contribute.html">Contribute</a><a href="./#references">Citation &amp; credits</a></nav>
+        <nav class="footer-nav" aria-label="Project resources"><a href="./contribute.html">Work with SEEK</a><a href="./project.html">About this project</a><a href="./project.html#contribute">Contribute</a></nav>
       </div></footer>
   </body>
 </html>

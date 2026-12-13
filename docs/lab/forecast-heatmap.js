@@ -1,10 +1,7 @@
 // Token positions are true model draws. Elapsed time and clinical event spans
 // come from the same matcher used for the five patient-level estimates.
-const marks = {
-  ed: ['E', 'ED revisit'], inpatient: ['H', 'Hospital admission'],
-  ambulatory: ['A', 'Ambulatory visit'], a1c: ['G', 'A1c measurement'],
-  sinusitis: ['S', 'Chronic sinusitis'],
-};
+import { mountTokenMatrix, tokenFamilies, tokenFamily, tokensThroughHorizon } from './forecast-matrix.js';
+
 const daySeconds = 86400;
 
 function node(tag, value, className) {
@@ -52,6 +49,27 @@ function approximateTime(seconds) {
   return 'About ' + Number((seconds / daySeconds).toFixed(2)) + ' days after discharge';
 }
 
+const statusNames = {present:'Present', absent:'Absent', unknown:'Unresolved'};
+
+function statusSummary(states, all) {
+  if (!all) {
+    const {label, status} = states[0];
+    return {short:{present:'✓ Yes', absent:'− No', unknown:'? Unknown'}[status],
+      label:label + ' · ' + statusNames[status], status};
+  }
+  const present = states.filter(item => item.status === 'present').length;
+  const unknown = states.filter(item => item.status === 'unknown').length;
+  return {
+    short:present + ' found' + (unknown ? ' ?' : ''),
+    label:present + ' present, ' + (states.length - present - unknown) + ' absent, ' + unknown + ' unresolved',
+    status:present ? 'present' : unknown ? 'unknown' : 'absent',
+  };
+}
+
+function spanLabel(event) {
+  return event.start === event.end ? 'Token ' + (event.start + 1) : 'Tokens ' + (event.start + 1) + '–' + (event.end + 1);
+}
+
 function prepare(patient, trace, vocabulary, tasks) {
   if (trace.patientId !== patient.id || trace.draws.length !== patient.runs.length) {
     throw new Error('Saved paths differ from the selected forecasts.');
@@ -59,7 +77,7 @@ function prepare(patient, trace, vocabulary, tasks) {
   const allowed = new Set(tasks.map(task => task.key));
   const draws = trace.draws.map((draw, row) => {
     const length = draw.tokenIds.length;
-    if (!length || length !== draw.elapsedSeconds.length || length !== patient.runs[row].tokens) {
+    if (length !== draw.elapsedSeconds.length || length !== patient.runs[row].tokens) {
       throw new Error('Saved path length mismatch.');
     }
     const events = draw.events.filter(event => allowed.has(event.key));
@@ -67,6 +85,9 @@ function prepare(patient, trace, vocabulary, tasks) {
     for (let col = 0; col < length; col++) {
       if (!vocabulary[draw.tokenIds[col]] || !Number.isFinite(draw.elapsedSeconds[col]) || draw.elapsedSeconds[col] < 0) {
         throw new Error('Unknown token or time in saved path.');
+      }
+      if (col && draw.elapsedSeconds[col] < draw.elapsedSeconds[col - 1]) {
+        throw new Error('The token clock runs backward in this draw.');
       }
     }
     for (const event of events) {
@@ -76,7 +97,20 @@ function prepare(patient, trace, vocabulary, tasks) {
     }
     return { ...draw, events, spanAt };
   });
-  return { draws, maxLength: Math.max(...draws.map(draw => draw.tokenIds.length)) };
+  return draws;
+}
+
+function clipToHorizon(source, horizonSeconds) {
+  const draws = source.map(draw => {
+    const limit = tokensThroughHorizon(draw.elapsedSeconds, horizonSeconds);
+    return {
+      tokenIds: draw.tokenIds.slice(0, limit),
+      elapsedSeconds: draw.elapsedSeconds.slice(0, limit),
+      spanAt: draw.spanAt.slice(0, limit),
+      events: draw.events.filter(event => event.start < limit),
+    };
+  });
+  return {draws, maxLength: Math.max(0, ...draws.map(draw => draw.tokenIds.length))};
 }
 
 // Returning an update function keeps selection in this component. The caller
@@ -86,7 +120,7 @@ export function mountForecastHeatmap(host, data, loader = loadAsset, onSource = 
   const title = node('h3', 'Every draw, token by token');
   title.id = 'mh-title';
   root.setAttribute('aria-labelledby', title.id);
-  root.append(title, node('p', 'Each row is one sampled future. A column is the next token position in that draw. The same position can fall on different days across draws.', 'mh-intro'));
+  root.append(title, node('p', 'Each row is one sampled future. Each column is one generated token position. The same position can fall on different days across draws.', 'mh-intro'));
   const state = node('div', null, 'mh-state');
   state.setAttribute('role', 'status');
   const body = node('div');
@@ -96,95 +130,151 @@ export function mountForecastHeatmap(host, data, loader = loadAsset, onSource = 
   root.append(state, sourceBar, body);
   host.replaceChildren(root);
 
-  let patient, horizon, seq = 0, paths = null, terms, describe, occurrences = [];
-  let filter = 'all', row = 0, col = 0, page = 0;
-  let activeCell, disposeFallback, displayedRuns;
+  let patient, horizon, seq = 0, fullDraws = [], paths = null, terms, describe, occurrences = [];
+  let hitsByRow = [], statesByRow = [], rowSummaries = [], inspectedRow = -1;
+  let filter = 'all', row = 0, col = 0, families = [];
+  let disposeFallback, displayedRuns;
   let sourceMode = 'archive';
-  const pageSize = globalThis.matchMedia?.('(max-width: 36rem)').matches ? 12 : 24;
   const labels = new Map(data.tasks.map(task => [task.key, task.label]));
 
-  const filterBar = node('div', null, 'mh-filters');
-  filterBar.setAttribute('role', 'group');
-  filterBar.setAttribute('aria-label', 'Highlight outcomes');
-  const controls = new Map();
-  for (const key of ['all', ...labels.keys()]) {
-    const chip = button(key === 'all' ? 'All outcomes' : marks[key][1]);
-    if (key !== 'all') {
-      const swatch = node('i', marks[key][0], 'mh-swatch mh-' + key);
-      swatch.setAttribute('aria-hidden', 'true');
-      chip.prepend(swatch);
-    }
-    chip.setAttribute('aria-pressed', String(key === 'all'));
-    chip.addEventListener('click', () => {
-      filter = key;
-      for (const [id, control] of controls) control.setAttribute('aria-pressed', String(id === filter));
-      if (!paths) return;
-      refreshMatches();
-      if (occurrences.length && key !== 'all') {
-        const first = occurrences[0];
-        row = first.row; col = first.start; page = Math.floor(col / pageSize);
-      }
-      renderWindow();
-    });
-    controls.set(key, chip);
-    filterBar.append(chip);
-  }
-  const nav = node('div', null, 'mh-nav');
-  const rangeLabel = node('label', 'Token positions ');
-  const range = node('select');
-  rangeLabel.append(range);
-  range.addEventListener('change', () => {
-    page = Number(range.value); col = page * pageSize;
-    renderWindow();
-  });
+  const filterBar = node('div', null, 'mh-nav');
+  const filterLabel = node('label', 'Mark outcomes');
+  const outcomeSelect = node('select');
+  outcomeSelect.setAttribute('aria-label', 'Mark outcomes');
+  outcomeSelect.append(new Option('All outcomes', 'all'));
+  for (const [key, label] of labels) outcomeSelect.append(new Option(label, key));
+  filterLabel.append(outcomeSelect);
+  outcomeSelect.addEventListener('change', () => setFilter(outcomeSelect.value));
   const jump = node('div', null, 'mh-jump');
-  const previous = button('←', 'Previous outcome occurrence');
-  const next = button('→', 'Next outcome occurrence');
-  previous.title = 'Previous outcome occurrence'; next.title = 'Next outcome occurrence';
+  const previous = button('Previous', 'Previous outcome occurrence');
+  const next = button('Next', 'Next outcome occurrence');
   previous.addEventListener('click', () => jumpMatch(-1));
   next.addEventListener('click', () => jumpMatch(1));
   const matchCount = node('span', '', 'mh-match-count');
+  matchCount.setAttribute('role', 'status');
   jump.append(matchCount, previous, next);
-  nav.append(rangeLabel, jump);
+  filterBar.append(filterLabel, jump);
+
   const legend = node('div', null, 'mh-legend');
-  for (const [kind, text] of [['ordinary', 'Other token'], ['later', 'Beyond horizon'], ['ended', 'Draw ended']]) {
-    const item = node('span', text);
-    item.prepend(node('i', '', 'mh-mini mh-' + kind));
+  legend.setAttribute('aria-label', 'Token types');
+  for (const family of tokenFamilies) {
+    const item = node('span', family.label);
+    const swatch = node('i', '', 'mh-mini');
+    swatch.style.backgroundColor = family.color;
+    swatch.setAttribute('aria-hidden', 'true');
+    item.prepend(swatch);
     legend.append(item);
   }
-
-  const scroll = node('div', null, 'mh-scroll');
-  const table = node('table', null, 'mh-grid');
-  table.style.setProperty('--window', pageSize);
-  table.setAttribute('role', 'grid');
-  table.setAttribute('aria-label', 'Generated token positions by sampled draw');
-  table.setAttribute('aria-readonly', 'true');
-  const instructions = node('p', 'Select a square to read its event. Scroll for more draws, or use the arrow keys to explore. Page Up and Page Down move between token windows.', 'mh-keys');
+  const chart = node('div', null, 'mh-chart');
+  const matrix = mountTokenMatrix(chart, move, describePreview);
+  const statusColumn = node('div', null, 'mh-status-column');
+  const overview = node('div', null, 'mh-overview');
+  overview.append(chart, statusColumn);
+  const caption = node('p', '', 'mh-caption');
+  const instructions = node('p', 'Hover to preview a token. Click, tap or use the arrow keys to select it. You can also enter a draw and position below.', 'mh-keys');
   instructions.id = 'mh-keys';
-  table.setAttribute('aria-describedby', instructions.id);
-  scroll.append(table);
+
+  const locator = node('div', null, 'mh-locator');
+  const drawLabel = node('label', 'Draw');
+  const drawSelect = node('select');
+  drawSelect.setAttribute('aria-label', 'Draw');
+  drawLabel.append(drawSelect);
+  drawSelect.addEventListener('change', () => move(Number(drawSelect.value), col));
+  const positionLabel = node('label', 'Token position');
+  const position = node('input');
+  position.type = 'number'; position.min = '1'; position.step = '1';
+  positionLabel.append(position);
+  function setPosition() {
+    move(row, Number.isSafeInteger(position.valueAsNumber) ? position.valueAsNumber - 1 : col);
+  }
+  position.addEventListener('change', setPosition);
+  position.addEventListener('keydown', event => {
+    if (event.key === 'Enter') { event.preventDefault(); setPosition(); }
+  });
+  const backToken = button('‹', 'Previous token');
+  const nextToken = button('›', 'Next token');
+  backToken.addEventListener('click', () => move(row, col - 1));
+  nextToken.addEventListener('click', () => move(row, col + 1));
+  const stepper = node('div', null, 'mh-stepper');
+  stepper.append(backToken, nextToken);
+  locator.append(drawLabel, positionLabel, stepper);
+
   const readout = node('div', null, 'mh-readout');
   readout.setAttribute('role', 'status');
   readout.setAttribute('aria-atomic', 'true');
-  const inspect = node('div', null, 'mh-inspection');
-  const chart = node('div', null, 'mh-chart');
-  chart.append(scroll, legend);
-  inspect.append(readout, chart);
-  body.append(filterBar, nav, instructions, inspect);
+  const evidence = node('section', null, 'mh-evidence');
+  evidence.setAttribute('aria-labelledby', 'mh-evidence-title');
+  const local = node('details', null, 'mh-local-drawer');
+  local.append(node('summary', 'Use your own draws'));
+  const localPanel = node('div', null, 'mh-state');
+  local.append(localPanel);
+  body.append(filterBar, legend, overview, caption, instructions, locator, readout, evidence, local);
+
+  let drawerVersion = 0;
+  function clearLocalControls() {
+    drawerVersion++;
+    disposeFallback?.();
+    disposeFallback = null;
+    localPanel.replaceChildren();
+  }
+  local.addEventListener('toggle', async () => {
+    if (!paths || !local.open) {
+      if (paths) clearLocalControls();
+      return;
+    }
+    const version = ++drawerVersion;
+    localPanel.textContent = 'Loading local options…';
+    try {
+      const {mountForecastFallback} = await import('./forecast-local-view.js');
+      if (version !== drawerVersion || !paths || !local.open) return;
+      disposeFallback = mountForecastFallback(localPanel, {
+        ...localOptions, patient, language:localOptions.language ?? loadLanguage,
+        onResult: asset => { if (version === drawerVersion) accept(asset); },
+      });
+    } catch {
+      if (version === drawerVersion) localPanel.textContent = 'Local sampling could not load. Close and reopen these controls to try again.';
+    }
+  });
 
   function refreshMatches() {
-    occurrences = [];
-    for (const [r, draw] of paths.draws.entries()) {
-      for (const event of draw.events) {
-        const at = draw.elapsedSeconds[event.start];
-        if (at > 0 && at <= horizon * daySeconds && (filter === 'all' || filter === event.key)) {
-          occurrences.push({ ...event, row: r });
-        }
-      }
-    }
+    inspectedRow = -1;
+    const all = filter === 'all';
+    const tasks = data.tasks.filter(task => all || task.key === filter);
+    statesByRow = displayedRuns.map(run => tasks.map(({key, label}) =>
+      ({key, label, status:data.classify(run, key, horizon).status})));
+    rowSummaries = statesByRow.map(states => statusSummary(states, all));
+    hitsByRow = paths.draws.map((draw, r) => draw.events
+      .filter(event => draw.elapsedSeconds[event.start] > 0 && (all || filter === event.key))
+      .map(event => ({...event, row:r})));
+    occurrences = hitsByRow.flat();
     occurrences.sort((a, b) => a.start - b.start || a.row - b.row);
-    matchCount.textContent = plural(occurrences.length, 'occurrence') + ' by day ' + horizon;
+    const matchedDraws = new Set(occurrences.map(hit => hit.row)).size;
+    matchCount.textContent = plural(occurrences.length, 'occurrence') + ' across ' +
+      plural(matchedDraws, 'draw') + ' by day ' + horizon;
     previous.disabled = next.disabled = !occurrences.length;
+    statusColumn.replaceChildren(node('span', all ? 'Outcomes' : 'Outcome', 'mh-column-title'));
+    drawSelect.replaceChildren();
+    for (const [r, summary] of rowSummaries.entries()) {
+      const label = 'Draw ' + (r + 1) + ' · ' + summary.label;
+      const option = document.createElement('option');
+      option.value = String(r);
+      option.textContent = (r + 1) + ' · ' + summary.short;
+      option.setAttribute('aria-label', label);
+      drawSelect.append(option);
+      const mark = button(summary.short, label);
+      mark.className = 'mh-row-status';
+      mark.dataset.status = summary.status;
+      mark.tabIndex = -1; // The Draw selector and canvas arrows navigate all rows from one tab stop.
+      mark.title = label;
+      mark.addEventListener('click', () => move(r, hitsByRow[r][0]?.start ?? 0));
+      statusColumn.append(mark);
+    }
+    const mapKey = 'A diamond marks an outcome’s first token. An underline joins a multi-token match.';
+    caption.textContent = paths.maxLength
+      ? 'Showing tokens through day ' + horizon + '. ' + mapKey + ' ' + (all
+        ? 'Each row counts distinct outcomes found. A ? means at least one outcome is unresolved.'
+        : 'Yes means the outcome occurred. No means follow-up covers the window without a match. ? means follow-up ended early.')
+      : 'No generated tokens fall within the ' + horizon + '-day window for any draw. Select a draw below to see its outcome status.';
   }
 
   function jumpMatch(direction) {
@@ -195,170 +285,160 @@ export function mountForecastHeatmap(host, data, loader = loadAsset, onSource = 
       ? occurrences.findIndex(hit => hit.start > start || (hit.start === start && hit.row > row))
       : occurrences.findLastIndex(hit => hit.start < start || (hit.start === start && hit.row < row));
     const hit = occurrences[index < 0 ? (direction > 0 ? 0 : occurrences.length - 1) : index];
-    move(hit.row, hit.start, false);
+    move(hit.row, hit.start);
   }
 
-  function stateAt(r, c) {
-    const draw = paths.draws[r];
-    if (c >= draw.tokenIds.length) return 'ended';
-    if (draw.elapsedSeconds[c] > horizon * daySeconds) return 'later';
+  function tokenInfo(r, c) {
+    const draw = paths.draws[r], id = draw.tokenIds[c];
+    const {token, category} = terms[id];
+    const description = describe(id, terms);
+    const timing = approximateTime(draw.elapsedSeconds[c]);
     const event = draw.spanAt[c];
-    if (event && (filter === 'all' || filter === event.key)) return event.key;
-    return 'ordinary';
+    const matched = event && draw.elapsedSeconds[event.start] > 0;
+    let meaning = matched
+      ? spanLabel(event) + ' · Counts toward ' + labels.get(event.key) + '.'
+      : 'No tracked outcome uses this token.';
+    if (filter !== 'all' && (!matched || event.key !== filter)) {
+      meaning = (matched ? meaning + ' ' : '') + 'No match for ' + labels.get(filter).toLowerCase() + ' here.';
+    }
+    return {id, token, category, description, timing, meaning};
+  }
+
+  function describePreview(r, c) {
+    const {id, description, timing, meaning} = tokenInfo(r, c);
+    const context = ['Draw ' + (r + 1) + ' · Token ' + (c + 1) + ' · ID ' + id,
+      description.detail, timing, meaning].filter(Boolean).join('\n');
+    return {label:description.label, context};
+  }
+
+  function renderEvidence() {
+    if (inspectedRow === row) return;
+    inspectedRow = row;
+    const states = statesByRow[row];
+    evidence.hidden = !states;
+    if (!states) return;
+    const heading = node('h4', 'Draw ' + (row + 1) + ' · ' + (filter === 'all' ? 'All outcomes' : labels.get(filter)));
+    heading.id = 'mh-evidence-title';
+    evidence.replaceChildren(heading);
+    if (filter === 'all') {
+      for (const status of ['present', 'absent', 'unknown']) {
+        const group = states.filter(result => result.status === status);
+        if (!group.length) continue;
+        const line = node('p', null, 'mh-outcome-line');
+        line.append(node('strong', statusNames[status] + ' by day ' + horizon + ' · '),
+          document.createTextNode(group.map(result => result.label).join(', ')));
+        evidence.append(line);
+      }
+    } else {
+      const {status} = states[0];
+      const line = node('p', null, 'mh-outcome-line');
+      line.append(node('strong', statusNames[status] + ' by day ' + horizon + '. '),
+        document.createTextNode({
+          present:'This draw counts once in the estimate, even if the outcome repeats.',
+          absent:'Follow-up covers the window with no match. This draw counts as a known negative.',
+          unknown:'Follow-up ended before the horizon with no match. This draw is excluded from the estimate.',
+        }[status]));
+      evidence.append(line);
+    }
+    const hits = hitsByRow[row];
+    if (!hits.length) return;
+    const group = node(hits.length > 3 ? 'details' : 'div', null, 'mh-spans');
+    group.append(node(hits.length > 3 ? 'summary' : 'p', plural(hits.length, 'matching token span')));
+    const list = node('ul');
+    for (const hit of hits) {
+      const item = node('li');
+      const select = button(spanLabel(hit));
+      select.addEventListener('click', () => move(row, hit.start));
+      item.append(select);
+      if (filter === 'all') item.append(document.createTextNode(' · ' + labels.get(hit.key)));
+      list.append(item);
+    }
+    group.append(list);
+    evidence.append(group);
   }
 
   function renderReadout() {
     const draw = paths.draws[row], position = col + 1;
-    readout.replaceChildren(node('p', `Draw ${row + 1} · Token ${position}`, 'mh-location'));
-    if (col >= draw.tokenIds.length) {
-      readout.append(node('h4', 'Draw ended'), node('p', `This draw ended after ${plural(draw.tokenIds.length, 'generated token')}.`));
+    if (!draw) {
+      readout.replaceChildren(node('p', 'No draws are available for this patient.'));
+      return;
+    }
+    readout.replaceChildren(node('p', 'Draw ' + (row + 1) +
+      (draw.tokenIds.length ? ' · Token ' + position : ''), 'mh-location'));
+    if (!draw.tokenIds.length) {
+      readout.append(node('h4', 'No tokens through day ' + horizon));
+      const firstTime = fullDraws[row].elapsedSeconds[0];
+      if (firstTime != null) readout.append(node('p', 'The first generated token occurs ' + approximateTime(firstTime).toLowerCase() + '.'));
     } else {
-      const id = draw.tokenIds[col], { token } = terms[id];
-      const description = describe(id, terms);
-      const event = draw.spanAt[col];
-      const timing = approximateTime(draw.elapsedSeconds[col]);
-      const beyond = draw.elapsedSeconds[col] > horizon * daySeconds;
-      const outcome = event && !beyond ? labels.get(event.key) : null;
+      const {id, token, category, description, timing, meaning} = tokenInfo(row, col);
       readout.append(node('h4', description.label));
       if (description.detail && description.detail !== token) readout.append(node('p', description.detail));
       const raw = node('p', null, 'mh-token-id');
-      raw.append(node('code', token), node('span', 'ID ' + id));
+      const entry = node('a', 'ID ' + id);
+      entry.href = new URL('../dictionary.html#token-' + id, import.meta.url).href;
+      raw.append(node('code', token), entry, node('span', category.replaceAll('_', ' ')));
       readout.append(raw);
-      let detail = timing + '.';
-      if (beyond) detail += ' This position falls beyond the selected horizon.';
-      if (outcome) {
-        detail += ' Counts toward ' + outcome.toLowerCase() + '.';
-        if (event.end > event.start) detail += ` Positions ${event.start + 1}–${event.end + 1} encode one occurrence.`;
-      }
-      readout.append(node('p', detail));
+      readout.append(node('p', timing + '. ' + meaning));
     }
-    const statuses = data.tasks.map(task => [task.label, data.classify(displayedRuns[row], task.key, horizon).status]);
-    const hits = statuses.filter(([, status]) => status === 'present').map(([label]) => label);
-    const unresolved = statuses.filter(([, status]) => status === 'unknown').length;
-    const contribution = hits.length ? 'Outcomes in this draw · ' + hits.join(' · ') + '.' : 'No tracked outcome occurred during the available follow-up within this horizon.';
-    readout.append(node('p', contribution + (unresolved ? ' ' + plural(unresolved, 'outcome') + ' unresolved.' : ''), 'mh-contribution'));
   }
 
-  function renderWindow() {
-    const first = page * pageSize, last = Math.min(first + pageSize, paths.maxLength);
-    range.value = String(page);
-    table.replaceChildren();
-    table.setAttribute('aria-rowcount', String(paths.draws.length + 1));
-    table.setAttribute('aria-colcount', String(paths.maxLength + 1));
-    const headers = table.createTHead().insertRow();
-    headers.setAttribute('aria-rowindex', '1');
-    const corner = node('th', 'Draw'); corner.scope = 'col'; headers.append(corner);
-    for (let c = first; c < last; c++) {
-      const th = node('th');
-      th.scope = 'col'; th.setAttribute('aria-colindex', String(c + 2));
-      th.setAttribute('aria-label', 'Token position ' + (c + 1));
-      if (c === first || c === last - 1 || ((c + 1) % 4 === 0 && last - c > 2 && c - first > 1)) th.append(node('span', String(c + 1)));
-      headers.append(th);
-    }
-    const tbody = table.createTBody();
-    for (const [r, draw] of paths.draws.entries()) {
-      const tr = tbody.insertRow(); tr.setAttribute('aria-rowindex', String(r + 2));
-      const rh = node('th', String(r + 1).padStart(2,'0'));
-      rh.scope = 'row'; rh.setAttribute('aria-label', 'Draw ' + (r + 1)); tr.append(rh);
-      for (let c = first; c < last; c++) {
-        const td = tr.insertCell();
-        td.setAttribute('role', 'gridcell');
-        td.setAttribute('aria-colindex', String(c + 2));
-        td.dataset.row = String(r); td.dataset.col = String(c);
-        const kind = stateAt(r, c), chosen = r === row && c === col;
-        td.className = 'mh-cell mh-' + kind;
-        td.tabIndex = chosen ? 0 : -1;
-        td.setAttribute('aria-selected', String(chosen));
-        if (chosen) activeCell = td;
-        const char = marks[kind]?.[0];
-        if (char) td.textContent = draw.spanAt[c].start === c ? char : '·';
-        const tokenName = c < draw.tokenIds.length ? describe(draw.tokenIds[c], terms).label : 'draw ended';
-        const meaning = labels.get(kind) || (kind === 'later' ? 'beyond horizon' : '');
-        const cellLabel = `Draw ${r + 1}, position ${c + 1}, ${tokenName}${meaning ? ', ' + meaning : ''}`;
-        td.setAttribute('aria-label', cellLabel);
-        td.title = cellLabel;
-      }
-    }
-    renderReadout();
-    keepCellInGrid();
-  }
-
-  // Reveal the active square inside its scrolling grid without moving the page
-  // away from an outcome filter or a navigation button.
-  function keepCellInGrid() {
-    if (!activeCell || !scroll.clientHeight) return;
-    const bounds = scroll.getBoundingClientRect(), cell = activeCell.getBoundingClientRect();
-    const top = bounds.top + table.tHead.offsetHeight + 2;
-    const bottom = bounds.top + scroll.clientHeight - 2;
-    if (cell.top < top) scroll.scrollTop += cell.top - top;
-    else if (cell.bottom > bottom) scroll.scrollTop += cell.bottom - bottom;
-    if (cell.left < bounds.left) scroll.scrollLeft += cell.left - bounds.left;
-    else if (cell.right > bounds.left + scroll.clientWidth) scroll.scrollLeft += cell.right - bounds.left - scroll.clientWidth;
-  }
-
-  function move(nextRow, nextCol, focus) {
+  function move(nextRow, nextCol) {
+    if (!paths) return;
+    statusColumn.children[row + 1]?.removeAttribute('aria-current');
     row = Math.max(0, Math.min(paths.draws.length - 1, nextRow));
-    col = Math.max(0, Math.min(paths.maxLength - 1, nextCol));
-    if (Math.floor(col / pageSize) !== page) {
-      page = Math.floor(col / pageSize);
-      renderWindow();
-    } else {
-      activeCell.tabIndex = -1; activeCell.setAttribute('aria-selected', 'false');
-      activeCell = table.tBodies[0].rows[row].cells[col - page * pageSize + 1];
-      activeCell.tabIndex = 0; activeCell.setAttribute('aria-selected', 'true');
-      renderReadout();
-      keepCellInGrid();
-    }
-    if (focus) activeCell.focus();
+    statusColumn.children[row + 1]?.setAttribute('aria-current', 'true');
+    const length = paths.draws[row]?.tokenIds.length ?? 0;
+    col = Math.max(0, Math.min(length - 1, nextCol));
+    drawSelect.value = String(row);
+    drawSelect.disabled = paths.draws.length === 0;
+    position.disabled = length === 0;
+    position.max = String(Math.max(1, length));
+    position.value = length ? String(col + 1) : '';
+    backToken.disabled = col === 0;
+    nextToken.disabled = col + 1 >= length;
+    matrix.select(row, col);
+    renderReadout();
+    renderEvidence();
   }
 
-  table.addEventListener('click', event => {
-    const td = event.target.closest('[role="gridcell"]');
-    if (td) move(Number(td.dataset.row), Number(td.dataset.col), true);
-  });
-  table.addEventListener('keydown', event => {
-    if (event.altKey || event.metaKey || event.shiftKey) return;
-    const dest = {
-      ArrowLeft: [row, col - 1], ArrowRight: [row, col + 1], ArrowUp: [row - 1, col], ArrowDown: [row + 1, col],
-      Home: [event.ctrlKey ? 0 : row, 0], End: [event.ctrlKey ? paths.draws.length - 1 : row, paths.maxLength - 1],
-      PageUp: [row, col - pageSize], PageDown: [row, col + pageSize],
-    }[event.key];
-    if (dest) { event.preventDefault(); move(...dest, true); }
-  });
+  function setFilter(key) {
+    filter = key;
+    outcomeSelect.value = key;
+    if (!paths) return;
+    refreshMatches();
+    matrix.update(paths, families, hitsByRow);
+    if (occurrences.length && key !== 'all') move(occurrences[0].row, occurrences[0].start);
+    else move(row, col);
+  }
 
   function render(reset) {
-    if (reset) {
-      page = row = col = 0;
-      range.replaceChildren();
-      for (let i = 0; i * pageSize < paths.maxLength; i++) {
-        range.append(new Option(`${i * pageSize + 1}–${Math.min((i + 1) * pageSize, paths.maxLength)}`, String(i)));
-      }
-    }
+    paths = clipToHorizon(fullDraws, horizon * daySeconds);
+    overview.hidden = legend.hidden = instructions.hidden = paths.maxLength === 0;
     refreshMatches();
-    if (reset && occurrences.length && occurrences[0].start < pageSize) {
-      row = occurrences[0].row; col = occurrences[0].start;
-    }
     state.hidden = true; body.hidden = false;
-    renderWindow();
+    matrix.update(paths, families, hitsByRow);
+    if (reset) move(occurrences[0]?.row ?? Math.max(0, paths.draws.findIndex(draw => draw.tokenIds.length)), occurrences[0]?.start ?? 0);
+    else move(row, col);
   }
 
   function accept(asset) {
     const runs = asset.runs ?? patient.runs;
     const prepared = prepare({ ...patient, runs }, asset.trace, asset.vocabulary, data.tasks);
-    paths = prepared; terms = asset.vocabulary; describe = asset.describeToken; displayedRuns = runs;
+    fullDraws = prepared; terms = asset.vocabulary; describe = asset.describeToken; displayedRuns = runs;
+    families = terms.map(entry => tokenFamily(entry.category));
     sourceMode = asset.mode ?? 'archive';
-    disposeFallback?.(); disposeFallback = null;
+    clearLocalControls(); local.open = false;
     sourceBar.hidden = sourceMode === 'archive';
     sourceBar.replaceChildren();
     if (!sourceBar.hidden) {
       const label = sourceMode === 'fresh'
         ? `Fresh browser sample · Seed ${asset.seed}. The heatmap and patient estimates use these 32 new draws.`
         : 'Local trace file · Draw lengths, event clocks and outcomes match the archived summaries.';
-      const restore = button('Return to archived summary');
+      const restore = button('Restore archived draws');
       restore.addEventListener('click', () => {
         paths = null; displayedRuns = patient.runs; sourceMode = 'archive';
         onSource(null);
-        showFallback(seq);
+        loadSaved();
       });
       sourceBar.append(node('p', label), restore);
     }
@@ -390,7 +470,7 @@ export function mountForecastHeatmap(host, data, loader = loadAsset, onSource = 
 
   async function loadSaved() {
     const request = ++seq;
-    disposeFallback?.(); disposeFallback = null;
+    clearLocalControls(); local.open = false;
     paths = null; body.hidden = sourceBar.hidden = true; state.hidden = false;
     state.setAttribute('role', 'status');
     state.textContent = 'Loading generated tokens…';
@@ -411,10 +491,12 @@ export function mountForecastHeatmap(host, data, loader = loadAsset, onSource = 
     await loadSaved();
   }
   function highlight(key) {
-    const chip = controls.get(key);
-    if (!chip) return;
-    chip.click();
-    if (paths) chip.focus();
+    if (!labels.has(key)) return;
+    setFilter(key);
+    if (paths) {
+      outcomeSelect.focus({preventScroll: true});
+      root.scrollIntoView({block: 'start'});
+    }
   }
   return { update, highlight };
 }

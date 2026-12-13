@@ -4,112 +4,162 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#faf9f5">
-  <meta name="description" content="Follow one fictional patient from a sore throat to a checkup to see how medical event foundation models (MEFMs) learn, make forecasts, and can be tested.">
+  <meta name="description" content="Follow one synthetic patient from a clinic visit to a forecast in a visual introduction to medical event foundation models (MEFMs).">
   <title>About medical event foundation models (MEFMs) · SEEK</title>
   <link rel="icon" href="./assets/seek-mark.svg" type="image/svg+xml">
   <link rel="stylesheet" href="./site.css">
-  <link rel="stylesheet" href="./reading.css">
+  <link rel="stylesheet" href="./overview.css">
+  <script type="module" src="./overview.js"></script>
   <script src="./navigation.js" defer></script>
+  <script src="./moved-section.js" defer></script>
 </head>
 <body>
   <a class="skip-link" href="#main">Skip to content</a>
   <header class="site-header"><div class="wrap nav-row">
     <a class="brand" href="./" aria-label="SEEK home"><img src="./assets/seek-mark.svg" width="36" height="36" alt=""><span>SEEK</span></a>
-    <nav aria-label="Main navigation">
-          <a href="./overview.html" aria-current="page">About MEFMs</a>
-          <a href="./contribute.html">Use SEEK</a>
-          <a href="./tutorial.html">Trajectory lab</a>
-          <a href="./experiments.html">Forecasts</a>
-          <details class="project-nav"><summary>Project</summary><div class="project-nav-links"><a href="./#guides">Technical guides</a><a href="./#release">Release catalog</a><a href="./faq.html">FAQ</a><a href="./contribute.html#contributors">Contributors</a><a href="./#references">Citation &amp; credits</a></div></details>
-        </nav>
+    <button class="nav-toggle" type="button" aria-controls="site-nav" aria-expanded="false" hidden>Menu</button>
+    <nav aria-label="Main navigation" id="site-nav">
+      <a href="./overview.html" aria-current="page">About MEFMs</a>
+      <a href="./tutorial.html">Trajectory lab</a>
+      <a href="./forecasts.html">Forecasts</a>
+      <a href="./contribute.html">Work with SEEK</a>
+      <details class="nav-disclosure project-nav">
+        <summary>Resources</summary>
+        <div class="nav-disclosure-links project-nav-links">
+          <a href="./dictionary.html">Token dictionary</a>
+          <a href="./#release">Release catalog</a>
+          <a href="./faq.html">FAQ</a>
+          <a href="./project.html">About this project</a>
+        </div>
+      </details>
+    </nav>
     <a class="repo-link" href="https://github.com/eotles/SEEK-release">GitHub</a>
   </div></header>
-  <main id="main" class="reading-page wrap">
-    <header class="reading-hero">
+  <main id="main" class="wrap mefm-page">
+    <header class="mefm-intro">
       <h1>What is a medical event foundation model?</h1>
-      <p>Suppose you go to a clinic for a sore throat. You might be back the following week, or your next visit might be a checkup months from now. How could anyone estimate which is more likely?</p>
-      <p>A medical event foundation model (MEFM) learns patterns from the visits, tests, and treatments in many people’s health records. Given one person’s history so far, SEEK’s models use those patterns to generate several ways their care might unfold. The same model can help answer questions about when people return for care and what happens when they do.</p>
+      <p>When might a patient return to the clinic? Scroll to follow one fictional patient’s record from the first visit to a forecast.</p>
     </header>
-    <div class="reading-layout">
-      <nav class="reading-index" aria-label="On this page">
-        <a href="#example">An example patient</a>
-        <a href="#record">What the model reads</a>
-        <a href="#learning">How it learns</a>
-        <a href="#forecast">From futures to forecasts</a>
-        <a href="#evidence">Testing a forecast</a>
-        <a href="#field">Related work</a>
-      </nav>
-      <article class="reading-body" aria-label="Understanding medical event foundation models">
-        <section id="example">
-          <h2>How soon might this patient return?</h2>
-          <p>Here’s the sore throat example in SEEK. A computer program created this fictional patient’s history, including what happened after the visit. We show the model only the first three visits. That leaves us a way to check its forecasts later.</p>
-          <figure class="visit-example">
-            <figcaption><strong>The three visits the model sees</strong></figcaption>
-            <ol aria-label="Visits in chronological order">
-              <li>Bronchitis</li>
-              <li>Routine checkup</li>
-              <li>Sore throat</li>
-            </ol>
-            <p>In one future the model generates, the next visit is a checkup about a year later. In another, it is a checkup about 18 months later. In the original fictional history, the checkup came sooner, between one and three months after the sore throat visit.</p>
-            <a href="./tutorial.html?case=three-visits#trajectory-map">See three possible futures for this patient</a>
+
+    <div class="mefm-story">
+      <div class="mefm-chapters">
+        <section class="mefm-chapter" id="example">
+          <div class="mefm-copy">
+            <h2>Care leaves a sequence of events.</h2>
+            <p>A patient visits a clinic for bronchitis. A few weeks later they return for a checkup, then again for a sore throat. Each time they receive care, their record grows.</p>
+            <p>A medical event foundation model (MEFM) reads those events in order, including the time that passed between them.</p>
+          </div>
+          <figure class="mefm-figure"><figcaption>One patient, three visits</figcaption><div class="diagram-fallback" aria-hidden="true"><span><svg viewBox="0 0 32 32"><use href="./assets/mefm-symbols.svg#person"/></svg>Patient</span><span><svg viewBox="0 0 32 32"><use href="./assets/mefm-symbols.svg#lungs"/></svg>Bronchitis</span><span><svg viewBox="0 0 32 32"><use href="./assets/mefm-symbols.svg#clinic"/></svg>Checkup</span><span><svg viewBox="0 0 32 32"><use href="./assets/mefm-symbols.svg#throat"/></svg>Sore throat</span></div><p>Bronchitis, then a routine checkup, then a sore throat. Between successive visits, two weeks to a month passed.</p></figure>
+        </section>
+
+        <section class="mefm-chapter" id="encounter">
+          <div class="mefm-copy">
+            <h2>Look inside the sore throat visit.</h2>
+            <p>The record identifies the throat as the site of symptoms. The physician records acute pharyngitis and a bacterial screening culture.</p>
+            <p>Each of these is an event within the same encounter. Together they tell us more about this visit than the fact that it occurred.</p>
+          </div>
+          <figure class="mefm-figure"><figcaption>Inside one encounter</figcaption><div class="diagram-fallback" aria-hidden="true"><span><svg viewBox="0 0 32 32"><use href="./assets/mefm-symbols.svg#throat"/></svg>Throat</span><span><svg viewBox="0 0 32 32"><use href="./assets/mefm-symbols.svg#diagnosis"/></svg>Pharyngitis</span><span><svg viewBox="0 0 32 32"><use href="./assets/mefm-symbols.svg#test"/></svg>Culture</span></div><p>Three events in their recorded order: symptom location (throat), diagnosis (acute pharyngitis), procedure (bacterial screening culture).</p></figure>
+        </section>
+
+        <section class="mefm-chapter" id="record">
+          <div class="mefm-copy">
+            <h2>Translate events into tokens.</h2>
+            <p>A <em>tokenizer</em> translates each event into one or more pieces the model knows. Each piece has a number, its token ID.</p>
+            <p>The diagnosis code J02.9 takes two pieces. Token 370 means J02, the code for acute pharyngitis. Token 288 adds the final 9. The culture has its own token, 447.</p>
+            <a href="./dictionary.html#token-447">Look up the culture token</a>
+          </div>
+          <figure class="mefm-figure"><figcaption>The same events as tokens</figcaption><div class="diagram-fallback" aria-hidden="true"><span><svg viewBox="0 0 32 32"><use href="./assets/mefm-symbols.svg#throat"/></svg>369</span><span><svg viewBox="0 0 32 32"><use href="./assets/mefm-symbols.svg#diagnosis"/></svg>370 · 288</span><span><svg viewBox="0 0 32 32"><use href="./assets/mefm-symbols.svg#test"/></svg>447</span></div><p>The throat location is token 369. The diagnosis is tokens 370 and 288 (J02.9). The screening culture is token 447 (CPT 87081).</p></figure>
+        </section>
+
+        <section class="mefm-chapter" id="learning">
+          <div class="mefm-copy">
+            <h2>The record teaches the model what comes next.</h2>
+            <p>Stop just after the diagnosis. The model reads all the tokens so far and scores every possible next token. The original record supplies the answer, a culture. Here the trained SEEK-T model assigns it 74.9% probability.</p>
+            <p>During training, the probability assigned to the recorded token determines how the model’s weights are adjusted. Move one position along the record and there is another example. Many language models learn from text in the same way.</p>
+          </div>
+          <figure class="mefm-figure"><figcaption>Learning the next token</figcaption><div class="diagram-fallback" aria-hidden="true"><span><svg viewBox="0 0 32 32"><use href="./assets/mefm-symbols.svg#diagnosis"/></svg>369 · 370 · 288</span><span><svg viewBox="0 0 32 32"><use href="./assets/mefm-symbols.svg#model"/></svg>SEEK-T</span><span><svg viewBox="0 0 32 32"><use href="./assets/mefm-symbols.svg#test"/></svg>447</span></div><p>The trained SEEK-T model assigns a 74.9% probability to token 447 at this point, using its unadjusted probabilities. During training the model compares its prediction with the recorded token to update its weights.</p></figure>
+        </section>
+
+        <section class="mefm-chapter" id="generation">
+          <div class="mefm-copy">
+            <h2>Let the model extend the record.</h2>
+            <p>Start with all 30 tokens through the end of the visit. Draw a token from the model’s probabilities and add it to the history. The model now has <em>one more token</em> to read when it predicts again.</p>
+            <p>In Sample A, the model draws a long time gap, another long gap, then the start of a checkup. Those two gaps put the checkup about a year after the sore throat visit.</p>
+            <a href="./lab/generate.html?case=three-visits">Choose the next token for this patient</a>
+          </div>
+          <figure class="mefm-figure"><figcaption>Sample A grows one token at a time</figcaption><div class="diagram-fallback" aria-hidden="true"><span><svg viewBox="0 0 32 32"><use href="./assets/mefm-symbols.svg#model"/></svg>SEEK-T</span><span><svg viewBox="0 0 32 32"><use href="./assets/mefm-symbols.svg#clock"/></svg>17</span><span><svg viewBox="0 0 32 32"><use href="./assets/mefm-symbols.svg#clock"/></svg>17</span><span><svg viewBox="0 0 32 32"><use href="./assets/mefm-symbols.svg#clinic"/></svg>245</span></div><p>After 30 recorded tokens, SEEK-T draws token 17 (89.8%). After appending it, the model draws another 17 (82.6%). After reading both, it draws token 245 (68.9%), a wellness visit. Sampling uses temperature 0.8.</p></figure>
+        </section>
+
+        <section class="mefm-chapter" id="forecast">
+          <div class="mefm-copy">
+            <h2>Will this patient have a checkup within six months?</h2>
+            <p>Return to the end of the sore throat visit and sample again. A second future puts the checkup just one to three months away. A third puts it about 18 months away. Only one of the three meets the six-month cutoff.</p>
+            <p>Researchers can draw many more futures and count those that answer the question. The same futures might also tell us whether the patient is admitted. In the original synthetic record, the checkup happened one to three months later.</p>
+          </div>
+          <figure class="mefm-figure"><figcaption>Three futures from one visit</figcaption><div class="diagram-fallback" aria-hidden="true"><span><svg viewBox="0 0 32 32"><use href="./assets/mefm-symbols.svg#throat"/></svg>Visit ends</span><span><svg viewBox="0 0 32 32"><use href="./assets/mefm-symbols.svg#clinic"/></svg>A · 12 mo</span><span><svg viewBox="0 0 32 32"><use href="./assets/mefm-symbols.svg#clinic"/></svg>B · 1–3 mo</span><span><svg viewBox="0 0 32 32"><use href="./assets/mefm-symbols.svg#clinic"/></svg>C · 18 mo</span></div><p>The next checkup falls about 12 months later in Sample A, one to three months later in Sample B, and about 18 months later in Sample C. Only Sample B has a checkup within six months.</p></figure>
+        </section>
+
+        <section class="mefm-chapter" id="population">
+          <div class="mefm-copy">
+            <h2>How many visits might a group of patients make?</h2>
+            <p>Now consider a separate group of 32 synthetic patients leaving the emergency department. Choose a possible future covering 30 days for each person and add up their visits. Repeating this gives a distribution of possible workloads.</p>
+            <p>The median forecast is 28 visits. The original records contain 24. Each patient’s 30 days start at discharge. Planning for a particular calendar week would also require discharge dates and expected arrivals.</p>
+            <a href="./population.html">Explore the population forecast</a>
+          </div>
+          <figure class="mefm-figure"><figcaption>Visits following 32 discharges</figcaption><div class="diagram-fallback" aria-hidden="true"><span><svg viewBox="0 0 32 32"><use href="./assets/mefm-symbols.svg#person"/></svg>32 histories</span><span><svg viewBox="0 0 32 32"><use href="./assets/mefm-symbols.svg#model"/></svg>Sample futures</span><span><svg viewBox="0 0 32 32"><use href="./assets/mefm-symbols.svg#clinic"/></svg>Count visits</span></div><p>The probabilities for fewer than 20, 20–24, 25–29, 30–34, 35–39, and 40 or more visits are 3%, 23%, 34%, 18%, 8%, and 14%, respectively.</p></figure>
+        </section>
+        <section class="mefm-chapter" id="field">
+          <div class="mefm-copy">
+            <h2>What would it take to repeat the forecast?</h2>
+            <p>Work backward from the count of visits. It depends on the futures we sampled, the model that generated them, and how the patients’ records became tokens. To check the forecast, we also need to know what happened to patients set aside for testing.</p>
+            <p>Researchers studying models such as ETHOS and Epic’s Curiosity work with real medical histories. A team can publish its methods and results while limiting access to patient records. Token sequences and individual test outcomes can also reveal sensitive details.</p>
+          </div>
+          <figure class="mefm-figure">
+            <figcaption>The model within a clinical experiment</figcaption>
+            <div class="diagram-fallback" aria-hidden="true"><span><svg viewBox="0 0 32 32"><use href="./assets/mefm-symbols.svg#records"/></svg>Records</span><span><svg viewBox="0 0 32 32"><use href="./assets/mefm-symbols.svg#encoding"/></svg>Tokens</span><span><svg viewBox="0 0 32 32"><use href="./assets/mefm-symbols.svg#model"/></svg>Model</span><span><svg viewBox="0 0 32 32"><use href="./assets/mefm-symbols.svg#branches"/></svg>Futures</span><span><svg viewBox="0 0 32 32"><use href="./assets/mefm-symbols.svg#benchmark"/></svg>Evaluation</span></div>
+            <p>The tokenizer and model turn records into sampled futures. Researchers compare forecasts with observed outcomes from held-out patients. In clinical studies, access to the records, their token sequences and the individual outcomes may require approval.</p>
           </figure>
         </section>
-        <section id="record">
-          <h2>What the model reads</h2>
-          <p>A visit begins, a nurse draws blood, a test result comes back, and the visit ends. A health record can capture each of these events and when it happened. The gaps matter. Two emergency visits a day apart tell a different story from two visits a decade apart.</p>
-          <p>SEEK uses a tool called a <em>tokenizer</em> to turn a record into small pieces the model can read, called <em>tokens</em>. For instance, in one emergency visit it takes three tokens to spell out the code for a particular kind of migraine. The next token means “one to two hours passed.” The one after that means “the visit ended.”</p>
-          <p>How we describe each event affects what the model can learn. For a blood test, SEEK’s tokens identify the test and the range the result falls into. The model can learn what tends to follow a result in that range, even though it never sees the exact number.</p>
-          <p><a href="./tutorial.html#token-dictionary">Explore the token dictionary</a> · <a href="./model.html">Inspect the trained model</a></p>
-        </section>
-        <section id="learning">
-          <h2>Learning from the next event</h2>
-          <p>During training, SEEK tries to predict the next token from the ones it has seen so far. The record reveals what came next, and the model adjusts. It repeats this across many records, learning patterns such as which results tend to follow a particular blood test.</p>
-          <p>To generate a future, the trained model gives each possible next token a chance of being picked. It draws one of them, adds it to the history, and tries again. If it draws the start of a clinic visit, for example, its next prediction takes that visit into account. Starting again from the same history can lead somewhere else.</p>
-          <p>This is where the “foundation” in MEFM comes in. Researchers can use one trained model for several questions. With the same set of generated futures, one researcher might count return visits while another counts hospital admissions.</p>
-          <p><a href="./generation.html">Choose the next token yourself</a> · <a href="./tutorial.html">Generate a possible future with SEEK-T</a></p>
-        </section>
-        <section id="forecast">
-          <h2>From possible futures to a forecast</h2>
-          <p>Take another fictional patient. After leaving the emergency department, will they have a clinic visit in the next 30 days? SEEK calls this an <em>ambulatory visit</em>. We can estimate its chance by generating many possible futures and counting how often a visit appears.</p>
-          <figure>
-            <figcaption><strong>Patient 08 · Ambulatory visit within 30 days</strong></figcaption>
-            <div class="example-draws" aria-hidden="true">
-              <i class="draw-absent"></i><i class="draw-absent"></i><i class="draw-unknown"></i><i class="draw-absent"></i><i class="draw-absent"></i><i class="draw-absent"></i><i class="draw-absent"></i><i class="draw-absent"></i><i class="draw-present"></i><i class="draw-present"></i><i class="draw-absent"></i><i class="draw-unknown"></i><i class="draw-absent"></i><i class="draw-absent"></i><i class="draw-absent"></i><i class="draw-absent"></i><i class="draw-absent"></i><i class="draw-present"></i><i class="draw-absent"></i><i class="draw-unknown"></i><i class="draw-unknown"></i><i class="draw-absent"></i><i class="draw-absent"></i><i class="draw-absent"></i><i class="draw-absent"></i><i class="draw-present"></i><i class="draw-absent"></i><i class="draw-present"></i><i class="draw-unknown"></i><i class="draw-absent"></i><i class="draw-unknown"></i><i class="draw-absent"></i>
-            </div>
-            <p>Each square is one of 32 possible futures. The five dark squares include a clinic visit by day 30. The 21 pale squares reach day 30 without one. The six striped squares end too soon to tell. Of the 26 futures that answer the question, <strong>5 (19%)</strong> include a visit.</p>
-            <a href="./experiments.html?patient=ED-08#patient">Inspect Patient 08’s sampled futures</a>
+
+        <section class="mefm-chapter" id="open-lab">
+          <div class="mefm-copy">
+            <h2>With SEEK, another team can rerun the experiment.</h2>
+            <p>SEEK starts with fictional patients created by Synthea. Its release includes the aligned records, fitted tokenizer, model weights, training and sampling code, benchmark cases and results.</p>
+            <p>For example, generate eight futures per patient, then repeat with 32. Does drawing more futures improve the forecast? Keeping the patients, weights and test outcomes fixed makes that comparison possible. A team can take the method back to its own clinical records to see whether the finding carries over.</p>
+            <a href="./project.html#study">Read the SEEK study</a>
+          </div>
+          <figure class="mefm-figure">
+            <figcaption>A comparison using the SEEK release</figcaption>
+            <div class="diagram-fallback" aria-hidden="true"><span><svg viewBox="0 0 32 32"><use href="./assets/mefm-symbols.svg#records"/></svg>Synthetic histories</span><span><svg viewBox="0 0 32 32"><use href="./assets/mefm-symbols.svg#model"/></svg>Same weights</span><span><svg viewBox="0 0 32 32"><use href="./assets/mefm-symbols.svg#branches"/></svg>8 or 32 futures</span><span><svg viewBox="0 0 32 32"><use href="./assets/mefm-symbols.svg#benchmark"/></svg>Same benchmark</span></div>
+            <p>Both runs start with the same synthetic patients and trained checkpoint. Only the number of sampled futures changes. Score each run against the same observed outcomes and compare the results.</p>
           </figure>
-          <p>Generating more futures could change that estimate. The six that ended early matter, too. This experiment limits the number of tokens in each future. A busy week of care can use up that space sooner, so the missing days may look different from the days we can count.</p>
-          <p>A clinic manager might ask, “How many visits might we see from this group?” We take one possible future covering the full 30 days for each patient, then add up all their visits. Repeating that process gives a range of likely totals. Each patient’s 30 days begin when they leave the emergency department. To plan staffing for a particular Monday, the manager would also need to know when those patients left and when new patients arrive.</p>
-          <p><a href="./experiments.html#population">See how the number of visits varies across possible futures</a></p>
         </section>
-        <section id="evidence">
-          <h2>How can we tell whether a forecast is good?</h2>
-          <p>Researchers start with patients whose records the model never saw during training. They give it the history up to a particular visit, then compare its forecasts with what happened afterward. Did the people who returned generally get higher scores than those who didn’t? And among people given a 20% chance of returning, did roughly one in five come back? Researchers call these two checks <em>discrimination</em> and <em>calibration</em>.</p>
-          <p>People’s medical histories are sensitive. SEEK uses Synthea, a program that creates fictional patients and their records, so independent teams can share the histories, trained models, and tests for an entire experiment. Two teams can use the same patients and model, try different ways of generating possible futures, and see which produces better forecasts.</p>
-          <p>In the first SEEK study, generating more futures improved several measures of accuracy. Models trained separately for each question (using a method called XGBoost) generally did better on their own questions. These comparisons tell us how the methods perform in Synthea’s simulated population. To see whether a finding carries over to a hospital, researchers can repeat the test on local records under that hospital’s privacy safeguards.</p>
-          <p>Asking whether a treatment <em>caused</em> a better outcome takes a different kind of study. For example, patients given a treatment might have been sicker to begin with.</p>
-          <p><a href="./experiments.html#benchmark">Compare forecasts on patients set aside for testing</a> · <a href="https://github.com/eotles/SEEK-release/blob/be8568eec25955a95c06384465218880280324ad/manuscript/v0.0.0/SEEK-manuscript.pdf">Read the SEEK study</a></p>
-        </section>
-        <section id="field">
-          <h2>Where SEEK fits</h2>
-          <p>SEEK builds on ideas from ETHOS and the November 2025 Curiosity study. These projects show how researchers use MEFMs, while other teams have developed ways to test models and share the tools needed to build them.</p>
-          <dl>
-            <dt>ETHOS and Curiosity</dt>
-            <dd>Renc and colleagues used ETHOS to generate possible futures and answer several questions with one model. Waxler and colleagues studied this approach at a larger scale using Epic Cosmos, which brings together health records from many organizations. <a href="https://doi.org/10.1038/s41746-024-01235-0">ETHOS study</a> · <a href="https://arxiv.org/abs/2508.12104v3">Curiosity study</a> · <a href="https://www.epic.com/epic/post/curiosity-a-new-medical-intelligence-for-clinical-and-operational-insights/">Epic’s project description</a></dd>
-            <dt>MOTOR and EHRSHOT</dt>
-            <dd>MOTOR learns to estimate how long it will be until particular events occur. Stanford’s EHRSHOT tests how well models can adapt to a new question when researchers have only a few examples with known answers. <a href="https://proceedings.iclr.cc/paper_files/paper/2024/file/b36554b97da741b1c48c9de05c73993e-Paper-Conference.pdf">MOTOR study</a> · <a href="https://github.com/som-shahlab/ehrshot-benchmark">EHRSHOT benchmark</a></dd>
-            <dt>Synthea and MEDS</dt>
-            <dd>Synthea creates the fictional patients whose records SEEK learns from. The Medical Event Data Standard (MEDS) gives researchers a common way to organize the events in those records. Teams can start from the same records and try different ways of turning them into tokens. <a href="https://github.com/synthetichealth/synthea">Synthea simulator</a> · <a href="https://github.com/Medical-Event-Data-Standard/meds">MEDS format</a> · <a href="./pipeline.html">SEEK’s release pipeline</a></dd>
-          </dl>
-          <p><a href="./contribute.html#experiment">Design a comparison of your own</a></p>
-        </section>
-      </article>
+      </div>
+      <div class="mefm-sticky" aria-hidden="true"></div>
     </div>
+
+    <nav class="destination-cards mefm-destinations" aria-label="Continue exploring SEEK">
+      <a href="./tutorial.html?case=three-visits" aria-labelledby="next-lab" aria-describedby="next-lab-description">
+        <svg viewBox="0 0 32 32" aria-hidden="true"><use href="./assets/mefm-symbols.svg#branches"/></svg>
+        <strong id="next-lab">Trajectory lab</strong>
+        <span id="next-lab-description">Return to the sore throat visit and generate a new future for the same patient.</span>
+      </a>
+      <a href="./forecasts.html" aria-labelledby="next-forecasts" aria-describedby="next-forecasts-description">
+        <svg viewBox="0 0 32 32" aria-hidden="true"><use href="./assets/mefm-symbols.svg#histogram"/></svg>
+        <strong id="next-forecasts">Forecasts</strong>
+        <span id="next-forecasts-description">Estimate a patient’s chance of returning for care or count visits across a group.</span>
+      </a>
+      <a href="./contribute.html" aria-labelledby="next-work" aria-describedby="next-work-description">
+        <svg viewBox="0 0 32 32" aria-hidden="true"><use href="./assets/mefm-symbols.svg#model"/></svg>
+        <strong id="next-work">Work with SEEK</strong>
+        <span id="next-work-description">Run SEEK-T on your computer, train a model, or test a forecasting method.</span>
+      </a>
+    </nav>
+    <p id="evidence" data-moved-section><a href="./faq.html#forecast-validation">Read how SEEK forecasts are evaluated</a></p>
   </main>
   <footer class="site-footer"><div class="wrap">
         <span>SEEK · Synthetic EHR Event Kit</span>
-        <nav class="footer-nav" aria-label="Project resources"><a href="./overview.html">About MEFMs</a><a href="./faq.html">FAQ</a><a href="./contribute.html">Contribute</a><a href="./#references">Citation &amp; credits</a></nav>
+        <nav class="footer-nav" aria-label="Project resources"><a href="./contribute.html">Work with SEEK</a><a href="./project.html">About this project</a><a href="./project.html#contribute">Contribute</a></nav>
       </div></footer>
 </body>
 </html>

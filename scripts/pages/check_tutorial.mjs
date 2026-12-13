@@ -6,6 +6,7 @@ import {readFile} from 'node:fs/promises';
 import {createTokenLookup} from '../../docs/lab/token-lookup.js';
 import {compareAlignedTokens} from '../../docs/lab/embedding-space.js';
 import {decodeEvents} from '../../docs/lab/decode.js';
+import {timelineClock, trajectoryAxis} from '../../docs/lab/trajectory-axis.js';
 import {createDecoder, generate, MODEL, readCheckpoint} from '../../docs/lab/inference.mjs';
 
 if (!process.argv[2]) throw new Error('Pass the path to the released SEEK-T model.safetensors file.');
@@ -30,6 +31,23 @@ assert.equal(partialDrug.label, 'Partial medication code');
 assert.equal(orphanDiagnosis.label, 'Diagnosis code fragment');
 const [hematocrit] = decode('LOINC//4544-3', 'Q7');
 assert.match(hematocrit.label, /hematocrit.*bin 7/i);
+
+// A repeated terminal bucket represents rounded 180-day periods. In a mixed
+// run, use the midpoint of each bucket, preserving monotone token coordinates.
+const day = 86400;
+const long = tokenIds.get('TIME//3mo-6mo');
+const short = tokenIds.get('TIME//1m-5m');
+assert.deepEqual(timelineClock([long, long, long], data.vocabulary), [0, 135 * day, 360 * day, 540 * day]);
+assert.deepEqual(timelineClock([long, long, short], data.vocabulary), [0, 135 * day, 270 * day, 270 * day + 180]);
+const three = data.cases.find(item => item.id === 'three-visits');
+const continuations = [...three.replays, {ids: three.observed}].map((path, i) => ({...path, key: String(i)}));
+const timeAxis = trajectoryAxis({mode: 'time', prompt: three.prompt, vocabulary: data.vocabulary, paths: continuations, left: 0, right: 640});
+assert.equal(timeAxis.elapsed('history', 1) / day, -44.078125);
+assert.equal(timeAxis.elapsed('history', three.prompt.length), 0);
+assert.deepEqual(continuations.map(path => {
+  const visit = path.ids.findIndex(id => data.vocabulary[id].category === 'encounter_start');
+  return timeAxis.elapsed(path.key, three.prompt.length + visit + 1) / day;
+}), [360, 60, 540, 60]);
 
 const asset = name => readFile(new URL('../../docs/lab/' + name, import.meta.url));
 const fitted = createTokenLookup(data.vocabulary, JSON.parse(await asset('tokenizer-lookup.json')));
