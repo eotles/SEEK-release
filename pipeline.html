@@ -7,18 +7,27 @@
   <script type="module" src="./lab/pipeline-guide.js"></script>  <script src="./navigation.js" defer></script>
   </head><body>
 <a class="skip-link" href="#main">Skip to content</a>
-<header class="site-header"><div class="wrap nav-row"><a class="brand" href="./" aria-label="SEEK home"><img src="./assets/seek-mark.svg" width="36" height="36" alt=""><span>SEEK</span></a><nav aria-label="Main navigation">
-          <a href="./overview.html">About MEFMs</a>
-          <a href="./contribute.html">Use SEEK</a>
-          <a href="./tutorial.html">Trajectory lab</a>
-          <a href="./experiments.html">Forecasts</a>
-          <details class="project-nav"><summary>Project</summary><div class="project-nav-links"><a href="./#guides" aria-current="location">Technical guides</a><a href="./#release">Release catalog</a><a href="./faq.html">FAQ</a><a href="./contribute.html#contributors">Contributors</a><a href="./#references">Citation &amp; credits</a></div></details>
-        </nav><a class="repo-link" href="https://github.com/eotles/SEEK-release">GitHub</a></div></header>
+<header class="site-header"><div class="wrap nav-row"><a class="brand" href="./" aria-label="SEEK home"><img src="./assets/seek-mark.svg" width="36" height="36" alt=""><span>SEEK</span></a><button class="nav-toggle" type="button" aria-controls="site-nav" aria-expanded="false" hidden>Menu</button>
+    <nav aria-label="Main navigation" id="site-nav">
+      <a href="./overview.html">About MEFMs</a>
+      <a href="./tutorial.html">Trajectory lab</a>
+      <a href="./forecasts.html">Forecasts</a>
+      <a href="./contribute.html">Work with SEEK</a>
+      <details class="nav-disclosure project-nav">
+        <summary>Resources</summary>
+        <div class="nav-disclosure-links project-nav-links">
+          <a href="./dictionary.html">Token dictionary</a>
+          <a href="./#release">Release catalog</a>
+          <a href="./faq.html">FAQ</a>
+          <a href="./project.html">About this project</a>
+        </div>
+      </details>
+    </nav><a class="repo-link" href="https://github.com/eotles/SEEK-release">GitHub</a></div></header>
 <main id="main">
   <header class="pipe-hero wrap"><p class="pipe-overline">The release pipeline · v0.0.0</p>
     <h1>From patient histories <br>to <em>tested forecasts.</em></h1>
-    <p class="hero-lede">Follow a synthetic history from its first recorded event to a forecast you can test. Explore the data and tools behind each stage of SEEK.</p>
-    <div class="hero-actions"><a class="walk-start" href="#simulate">Follow the pipeline</a><a href="#inventory">Browse release resources</a></div>
+    <p class="hero-lede">See how SEEK turns Synthea’s simulated visits into training sequences, model weights and forecasts that can be checked against held-out records.</p>
+    <div class="hero-actions"><a class="walk-start" href="#simulate">Follow the pipeline</a><a href="./train.html">Train from the released records</a></div>
   </header>
   <div class="pipe-walk wrap">
     <svg class="stage-connectors" aria-hidden="true" focusable="false"><path/><path/></svg>
@@ -29,11 +38,11 @@
         <li><a href="#train" data-stage="train" aria-label="Model weights"><svg class="flow-glyph" viewBox="0 0 66 32" aria-hidden="true" focusable="false"><path d="m10 10 23-8 23 8-23 8zM10 16l23 8 23-8M10 22l23 8 23-8"/></svg><span class="flow-label">Model weights</span><span class="flow-short" aria-hidden="true">Weights</span></a></li>
         <li><a href="#sample" data-stage="sample" aria-label="Sampled futures"><svg class="flow-glyph" viewBox="0 0 66 32" aria-hidden="true" focusable="false"><path d="M5 16H24C36 16 36 5 50 5H60M24 16H60M24 16C36 16 36 27 50 27H60"/><g class="glyph-fill"><circle cx="6" cy="16" r="2.4"/><circle cx="25" cy="16" r="2.4"/><circle cx="59" cy="5" r="2.4"/><circle cx="59" cy="16" r="2.4"/><circle cx="59" cy="27" r="2.4"/></g></svg><span class="flow-label">Sampled futures</span><span class="flow-short" aria-hidden="true">Futures</span></a></li>
         <li><a href="#evaluate" data-stage="evaluate" aria-label="Benchmark results"><svg class="flow-glyph" viewBox="0 0 66 32" aria-hidden="true" focusable="false"><path d="M5 26H61M10 24V17M19 24V11M28 24V5M37 24V10M46 24V16M55 24V21"/><path stroke-dasharray="2 3" d="M36 2V29"/></svg><span class="flow-label">Benchmark results</span><span class="flow-short" aria-hidden="true">Results</span></a></li>
-      </ol><a class="rail-summary" href="#inventory">All release resources</a></nav>
+      </ol><a class="rail-summary" href="#inventory">Reproduce the pipeline</a></nav>
     <div class="chapters">
     <section class="chapter" id="simulate" aria-labelledby="title-simulate">
       <div class="chapter-copy"><p class="chapter-output">Simulated cohort</p><h2 id="title-simulate">Simulate a population</h2><p>Synthea produces timestamped visits, diagnoses, medications and measurements over each synthetic patient’s life. The historical export included 100,000 living patients and 14,775 who died during simulation.</p>
-        <p class="chapter-asset">Open the 32-patient sample to inspect a record, or use the public importer with your own Synthea CSV files.</p><div class="chapter-links"><a href="https://huggingface.co/datasets/eotles/SEEK-sample/tree/4f34eed95a209ff69e13813a205e4fb46c98c21e">Patient sample</a>
+        <div class="chapter-links"><a href="https://huggingface.co/datasets/eotles/SEEK-sample/tree/4f34eed95a209ff69e13813a205e4fb46c98c21e">Patient sample</a>
 <a href="https://github.com/eotles/SEEK-release/blob/94e754792d1503dbf09ead0832edd0220b274259/source/src/seek/ingestion/synthea_csv_to_parquet.py">CSV ingestion code</a></div></div>
       <div class="chapter-visual"><figure class="stage-figure cohort-figure"><figcaption>Simulated patient histories</figcaption>
           <strong class="cohort-total">114,775</strong>
@@ -52,7 +61,7 @@
       <div class="chapter-copy"><p class="chapter-output">Fitted tokenizer</p><h2 id="title-encode">How does a visit become a sequence?</h2><p>A token is one entry in the model’s vocabulary. The tokenizer reads the structured record in order and looks up a number for each detail. It can encode a time gap or a piece of a medical code as well as the start or end of a visit.</p>
         <p class="chapter-asset">In this checkup, the model reads 245, then 237, then 7, then 244. A visit with a diagnosis, prescription, or test result takes more tokens. The same dictionary is used for every patient.</p><div class="chapter-links"><a href="https://huggingface.co/datasets/eotles/SEEK-dataset/tree/e70707c4d36dce21dd1c780c650ff627972010de/tokenizer">Fitted tokenizer</a>
 <a href="https://github.com/eotles/SEEK-release/tree/94e754792d1503dbf09ead0832edd0220b274259/source/src/seek/tokenization">Tokenizer source</a>
-<a href="./tutorial.html#token-dictionary">Token dictionary</a></div></div>
+<a href="./dictionary.html">Token dictionary</a></div></div>
       <div class="chapter-visual"><figure class="stage-figure tokens-figure"><figcaption id="checkup-example">A checkup in a sampled future</figcaption>
         <table class="token-example" aria-labelledby="checkup-example"><thead><tr><th scope="col">What the record says, in order</th><th scope="col">Token ID</th></tr></thead>
           <tbody><tr><td>A wellness visit begins</td><td>245</td></tr><tr><td>The specialty is general practice</td><td>237</td></tr><tr><td>15 minutes to under an hour pass</td><td>7</td></tr><tr><td>The wellness visit ends</td><td>244</td></tr></tbody>
@@ -60,23 +69,24 @@
     </section>
     <section class="chapter" id="train" aria-labelledby="title-train">
       <div class="chapter-copy"><p class="chapter-output">Trained checkpoints</p><h2 id="title-train">Learn to predict the next token</h2><p>Starting from random weights, a causal transformer reads packed histories and learns to predict the next token from the preceding ones. The study varied both model size and the number of passes over the training stream.</p>
-        <p class="chapter-asset">All seven terminal checkpoints include weights and a resolved configuration. Open SEEK-T to see how its learned layers process a patient history.</p><div class="chapter-links"><a href="https://github.com/eotles/SEEK-release/blob/94e754792d1503dbf09ead0832edd0220b274259/source/config/training/seek.yaml">Training configuration</a>
+        <p class="chapter-asset">Each released checkpoint includes its weights and training configuration.</p><div class="chapter-links"><a href="https://github.com/eotles/SEEK-release/blob/94e754792d1503dbf09ead0832edd0220b274259/source/config/training/seek.yaml">Training configuration</a>
 <a href="https://huggingface.co/eotles/SEEK-T/tree/d5e67b579b183d9dfe422e2ab265de6890014d84">SEEK-T weights</a>
 <a href="./model.html">Inside SEEK-T</a></div></div>
       <div class="chapter-visual"><figure class="stage-figure weights-figure"><figcaption>Checkpoints by training exposure</figcaption><table><caption class="sr-only">Released checkpoints by training exposure</caption><thead><tr><th scope="col">Model</th><th scope="col">1×</th><th scope="col">2×</th><th scope="col">4×</th></tr></thead><tbody><tr><th scope="row">SEEK-T</th><td><span class="weight-dot" role="img" aria-label="Released"></span></td><td><span aria-hidden="true">·</span><span class="sr-only">No checkpoint</span></td><td><span aria-hidden="true">·</span><span class="sr-only">No checkpoint</span></td></tr><tr><th scope="row">SEEK-S</th><td><span class="weight-dot" role="img" aria-label="Released"></span></td><td><span aria-hidden="true">·</span><span class="sr-only">No checkpoint</span></td><td><span aria-hidden="true">·</span><span class="sr-only">No checkpoint</span></td></tr><tr><th scope="row">SEEK-M</th><td><span class="weight-dot" role="img" aria-label="Released"></span></td><td><span class="weight-dot" role="img" aria-label="Released"></span></td><td><span class="weight-dot" role="img" aria-label="Released"></span></td></tr><tr><th scope="row">SEEK-L</th><td><span class="weight-dot" role="img" aria-label="Released"></span></td><td><span class="weight-dot" role="img" aria-label="Released"></span></td><td><span aria-hidden="true">·</span><span class="sr-only">No checkpoint</span></td></tr></tbody></table><p class="metric-note">A filled circle marks a released checkpoint. One pass exposes a model to the packed training stream once.</p></figure></div>
     </section>
     <section class="chapter" id="sample" aria-labelledby="title-sample">
       <div class="chapter-copy"><p class="chapter-output">Conditional generation</p><h2 id="title-sample">Continue a patient history</h2><p>Choose a point in a record and give the history through that point to the model. Draw a token from its predicted probabilities, append it and run the model again. Repeating the process from the same record produces alternative futures.</p>
-        <p class="chapter-asset">Try making the next-token choice yourself, or use the trajectory lab to compare recorded and live runs.</p><div class="chapter-links"><a href="./generation.html">Choose the next token</a>
+        <div class="chapter-links"><a href="./lab/generate.html">Choose the next token</a>
 <a href="./tutorial.html">Trajectory lab</a>
-<a href="https://github.com/eotles/SEEK-release#run-seek-t-on-a-synthetic-patient">CPU inference quickstart</a></div></div>
+<a href="./quickstart.html#tutorial">Sample two futures on a CPU</a></div></div>
       <div class="chapter-visual"><figure class="stage-figure sample-figure"><figcaption>One history, three sampled continuations</figcaption><img src="./assets/trajectories.svg" width="560" height="265" alt="Three possible futures branch from one shared patient history. The paths are schematic."></figure></div>
     </section>
     <section class="chapter" id="evaluate" aria-labelledby="title-evaluate">
       <div class="chapter-copy"><p class="chapter-output">Held-out evaluation</p><h2 id="title-evaluate">Compare predictions with what happened</h2><p>On held-out patients, sample multiple futures for each history and count which ones contain an outcome within a chosen time window. Compare the resulting probabilities with observed outcomes and with a model trained specifically for each task.</p>
-        <p class="chapter-asset">The release provides frozen cases, aggregate metrics, paired comparisons and figure data. The forecast experiments show how repeated sampling becomes a patient or population estimate.</p><div class="chapter-links"><a href="https://huggingface.co/datasets/eotles/SEEK-benchmark/tree/c35602bae8b157ebc80a72067b80d502ff0927be">Held-out benchmark</a>
+        <div class="chapter-links"><a href="https://huggingface.co/datasets/eotles/SEEK-benchmark/tree/c35602bae8b157ebc80a72067b80d502ff0927be">Held-out benchmark</a>
 <a href="https://huggingface.co/datasets/eotles/SEEK-figure-results/tree/f15a003f47eba1876dea7c1d9d8aa6e159541eae">Paired comparisons</a>
-<a href="./experiments.html">Forecast experiments</a></div></div>
+<a href="./experiments.html">Patient outcomes</a>
+<a href="./population.html">Population workload</a></div></div>
       <div class="chapter-visual"><figure class="stage-figure eval-figure"><figcaption>30-day emergency department revisit</figcaption>
           <p class="metric-context">AUROC on 2,048 held-out cases</p>
           <dl class="metrics"><div><dt>SEEK-T</dt><dd>0.920</dd></div><div><dt>Task-specific XGBoost</dt><dd>0.927</dd></div></dl>
@@ -84,22 +94,20 @@
     </section>
     </div>
   </div>
-<section id="inventory" class="pipe-summary"><div class="wrap"><p class="pipe-overline">Release resources</p><h2>The whole pipeline</h2>
-<p>Pick up the workflow at any stage. The pipeline guide includes the commands, required inputs and published artifacts.</p>
-<ol class="inventory"><li><div><h3>Patient histories</h3><p>Inspect sample records or import a simulator export.</p></div><div class="chapter-links"><a href="https://huggingface.co/datasets/eotles/SEEK-sample/tree/4f34eed95a209ff69e13813a205e4fb46c98c21e">Patient sample</a>
-<a href="https://github.com/eotles/SEEK-release/blob/94e754792d1503dbf09ead0832edd0220b274259/source/src/seek/ingestion/synthea_csv_to_parquet.py">CSV ingestion code</a></div></li>
-<li><div><h3>Aligned events</h3><p>Start with complete histories in three patient splits.</p></div><div class="chapter-links"><a href="https://huggingface.co/datasets/eotles/SEEK-dataset/tree/e70707c4d36dce21dd1c780c650ff627972010de">Full dataset</a>
-<a href="https://github.com/eotles/SEEK-release/blob/94e754792d1503dbf09ead0832edd0220b274259/source/src/seek/meds/build_meds.py">MEDS builder</a></div></li>
-<li><div><h3>Token sequences</h3><p>Reuse a fitted vocabulary or fit your own.</p></div><div class="chapter-links"><a href="https://huggingface.co/datasets/eotles/SEEK-dataset/tree/e70707c4d36dce21dd1c780c650ff627972010de/tokenizer">Fitted tokenizer</a>
-<a href="https://github.com/eotles/SEEK-release/tree/94e754792d1503dbf09ead0832edd0220b274259/source/src/seek/tokenization">Tokenizer source</a></div></li>
-<li><div><h3>Model weights</h3><p>Choose a checkpoint or train from a released configuration.</p></div><div class="chapter-links"><a href="./#release">Seven checkpoints</a>
-<a href="https://github.com/eotles/SEEK-release/tree/94e754792d1503dbf09ead0832edd0220b274259/source/src/seek/training">Training source</a></div></li>
-<li><div><h3>Sampled futures</h3><p>Run locally and change how you sample.</p></div><div class="chapter-links"><a href="https://github.com/eotles/SEEK-release#run-seek-t-on-a-synthetic-patient">Consumer quickstart</a>
-<a href="https://github.com/eotles/SEEK-release/tree/94e754792d1503dbf09ead0832edd0220b274259/source/src/seek/inference">Inference source</a></div></li>
-<li><div><h3>Benchmark results</h3><p>Compare methods on the same cases and outcomes.</p></div><div class="chapter-links"><a href="https://huggingface.co/datasets/eotles/SEEK-benchmark/tree/c35602bae8b157ebc80a72067b80d502ff0927be">Benchmark</a>
-<a href="https://huggingface.co/datasets/eotles/SEEK-results/tree/b5334e97258e9b9acf3cf4fa5a2781b209c0493d">Aggregate results</a>
-<a href="https://huggingface.co/datasets/eotles/SEEK-figure-results/tree/f15a003f47eba1876dea7c1d9d8aa6e159541eae">Figure tables</a></div></li></ol><a class="pipe-command" href="https://github.com/eotles/SEEK-release/blob/94e754792d1503dbf09ead0832edd0220b274259/docs/v0.0.0-pipeline.md">Read the pipeline commands and input requirements</a></div></section></main>
+<section id="inventory" class="pipe-summary"><div class="wrap">
+  <h2>Reproduce the pipeline</h2>
+  <p>The <a href="./train.html">CPU training tutorial</a> takes a small cohort through tokenization, training and evaluation. For the full study, the <a href="./#release">release catalog</a> lists the models, data and published results.</p>
+  <details class="pipe-source"><summary>Implementation and commands</summary>
+    <ul>
+      <li><a href="https://github.com/eotles/SEEK-release/blob/main/docs/v0.0.0-pipeline.md">Pipeline commands and required inputs</a></li>
+      <li><a href="https://github.com/eotles/SEEK-release/blob/94e754792d1503dbf09ead0832edd0220b274259/source/src/seek/meds/build_meds.py">MEDS builder</a></li>
+      <li><a href="https://github.com/eotles/SEEK-release/tree/94e754792d1503dbf09ead0832edd0220b274259/source/src/seek/training">Training source</a></li>
+      <li><a href="https://github.com/eotles/SEEK-release/tree/94e754792d1503dbf09ead0832edd0220b274259/source/src/seek/inference">Inference source</a></li>
+      <li><a href="https://github.com/eotles/SEEK-release#model-checkpoints">Checkpoint comparison table</a></li>
+    </ul>
+  </details>
+</div></section></main>
 <footer class="site-footer"><div class="wrap">
         <span>SEEK · Synthetic EHR Event Kit</span>
-        <nav class="footer-nav" aria-label="Project resources"><a href="./overview.html">About MEFMs</a><a href="./faq.html">FAQ</a><a href="./contribute.html">Contribute</a><a href="./#references">Citation &amp; credits</a></nav>
+        <nav class="footer-nav" aria-label="Project resources"><a href="./contribute.html">Work with SEEK</a><a href="./project.html">About this project</a><a href="./project.html#contribute">Contribute</a></nav>
       </div></footer></body></html>

@@ -1,0 +1,46 @@
+.cpu-guide figure {
+  background: #15353d;
+  color: #f4f8f5;
+  border: 0;
+  border-radius: .4rem;
+  margin: 1.15rem 0;
+  padding: .95rem 1.25rem;
+}
+.cpu-guide figcaption {
+  color: #bad6c9;
+  font-size: .88rem;
+  font-weight: 650;
+  margin-bottom: .5rem;
+}
+.cpu-guide pre {
+  font: .91rem/1.55 var(--mono);
+  margin: 0;
+  overflow-x: auto;
+  padding-bottom: .2rem;
+  tab-size: 4;
+}
+.cpu-guide code, .cpu-guide samp { font-family: var(--mono); }
+.cpu-guide p code { font-size: .92em; overflow-wrap: anywhere; }
+.cpu-guide .code-result {
+  background: #eaf1e9;
+  border-left: 3px solid #78a48d;
+  color: #193f38;
+  margin-top: -.6rem;
+}
+.cpu-guide .code-result figcaption { color: #28564b; }
+.cpu-guide .code-result pre { white-space: pre-wrap; overflow-wrap: anywhere; }
+@media (max-width: 44rem) {
+  .cpu-guide figure { padding: .8rem .9rem; }
+}
+.quickstart-output summary {
+  cursor: pointer;
+  color: var(--teal);
+  font-weight: 600;
+}
+.quickstart-output .code-result { margin-top: .7rem; }
+
+.reading-hero .guide-parent {
+  display: inline-block;
+  margin-bottom: .9rem;
+  font-weight: 600;
+}

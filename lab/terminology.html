@@ -27,28 +27,37 @@
   <header class="site-header">
     <div class="wrap nav-row">
       <a class="brand" href="../"><img src="../assets/seek-mark.svg" width="36" height="36" alt=""><span>SEEK</span></a>
-      <nav aria-label="Main navigation">
-          <a href="../overview.html">About MEFMs</a>
-          <a href="../contribute.html">Use SEEK</a>
-          <a href="../tutorial.html">Trajectory lab</a>
-          <a href="../experiments.html">Forecasts</a>
-          <details class="project-nav"><summary>Project</summary><div class="project-nav-links"><a href="../#guides">Technical guides</a><a href="../#release">Release catalog</a><a href="../faq.html">FAQ</a><a href="../contribute.html#contributors">Contributors</a><a href="../#references">Citation &amp; credits</a></div></details>
-        </nav>
+      <button class="nav-toggle" type="button" aria-controls="site-nav" aria-expanded="false" hidden>Menu</button>
+      <nav aria-label="Main navigation" id="site-nav">
+        <a href="../overview.html">About MEFMs</a>
+        <a href="../tutorial.html">Trajectory lab</a>
+        <a href="../forecasts.html">Forecasts</a>
+        <a href="../contribute.html">Work with SEEK</a>
+        <details class="nav-disclosure project-nav">
+          <summary>Resources</summary>
+          <div class="nav-disclosure-links project-nav-links">
+            <a href="../dictionary.html">Token dictionary</a>
+            <a href="../#release">Release catalog</a>
+            <a href="../faq.html">FAQ</a>
+            <a href="../project.html">About this project</a>
+          </div>
+        </details>
+      </nav>
       <a class="repo-link" href="https://github.com/eotles/SEEK-release">GitHub</a>
     </div>
   </header>
   <main class="wrap" id="main">
     <a href="../tutorial.html">Back to the trajectory lab</a>
     <h1>Clinical terminology</h1>
-    <p>Select an event in the lab to read its name and code. Open the token inspector for its original SEEK tokens. The clinical labels explain those tokens in the context of synthetic patient records. A reason for a visit can include a symptom, diagnosis, exposure, referral or service.</p>
+    <p>The trajectory lab and token dictionary add readable names to coded entries in SEEK’s synthetic records. This page identifies the sources for those names.</p>
     <section>
       <h2>Release vocabulary</h2>
-      <p>The identifiers come from the fitted v0.0.0 tokenizer. The public MEDS code index contains one column of codes. The tutorial adds readable labels at display time.</p>
+      <p>Use the <a href="../dictionary.html">token dictionary</a> to find a name, clinical code or ID in the fitted v0.0.0 vocabulary. The released MEDS index lists the underlying codes.</p>
       <p><a href="https://huggingface.co/eotles/SEEK-T/tree/d5e67b579b183d9dfe422e2ab265de6890014d84">Checkpoint and vocabulary</a> · <a href="https://huggingface.co/datasets/eotles/SEEK-dataset/tree/e70707c4d36dce21dd1c780c650ff627972010de/metadata">MEDS code index</a> · <a href="https://github.com/eotles/SEEK-release/blob/main/consumer-source/docs/TERMINOLOGY_AND_EXTERNAL_RESOURCES.md">Release terminology sources</a></p>
     </section>
     <section>
       <h2>Reasons for a visit</h2>
-      <p>We wrote short explanations for 177 reason-for-visit identifiers after checking how the public Synthea simulation modules use each concept. The location labels come directly from the fitted vocabulary. SNOMED CT is a registered trademark of SNOMED International.</p>
+      <p>A recorded reason can be a symptom, diagnosis, exposure, referral or service. We wrote short explanations for 177 reason-for-visit identifiers after checking how the public Synthea simulation modules use each concept. The location labels come directly from the fitted vocabulary. SNOMED CT is a registered trademark of SNOMED International.</p>
       <p><a href="https://github.com/synthetichealth/synthea/tree/2b0a55bab0ab9ae22204320c80f5880ceb8925aa/src/main/resources/modules">Synthea modules reviewed</a> · <a href="https://github.com/synthetichealth/synthea/blob/2b0a55bab0ab9ae22204320c80f5880ceb8925aa/NOTICE">Synthea notices</a> · <a href="https://www.snomed.org/get-snomed">SNOMED International licensing</a></p>
     </section>
     <section>
@@ -203,7 +212,7 @@
   </main>
   <footer class="site-footer"><div class="wrap">
         <span>SEEK · Synthetic EHR Event Kit</span>
-        <nav class="footer-nav" aria-label="Project resources"><a href="../overview.html">About MEFMs</a><a href="../faq.html">FAQ</a><a href="../contribute.html">Contribute</a><a href="../#references">Citation &amp; credits</a></nav>
+        <nav class="footer-nav" aria-label="Project resources"><a href="../contribute.html">Work with SEEK</a><a href="../project.html">About this project</a><a href="../project.html#contribute">Contribute</a></nav>
       </div></footer>
 </body>
 </html>

@@ -1,41 +1,9 @@
-import {mountPopulation} from './lab/population-view.js';
-import {mountMultitask} from './lab/multitask-view.js';
 import {prepareForecasts} from './lab/forecast-analytics.js';
+import {syncForecastLinks} from './lab/forecast-location.js';
 
 const el = id => document.getElementById(id);
-const panelNames = ['population', 'patient'];
-const requestedPatient = new URLSearchParams(window.location.search).get('patient');
-let pendingPatientData;
-
-function mountPatientWhenVisible() {
-  const panel = el('patient');
-  if (!pendingPatientData || panel.hidden) return;
-  mountMultitask(panel, pendingPatientData, requestedPatient);
-  pendingPatientData = null;
-}
-
-function openPanel(name) {
-  for (const key of panelNames) el(key).hidden = key !== name;
-  for (const link of document.querySelectorAll('.forecast-switch a'))
-    link.setAttribute('aria-current', String(link.dataset.panel === name));
-  mountPatientWhenVisible();
-}
-function route() {
-  if (window.location.hash === '#patient' || (!window.location.hash && requestedPatient)) openPanel('patient');
-  else if (!window.location.hash || window.location.hash === '#population') openPanel('population');
-}
-openPanel('population');
-route();
-window.addEventListener('hashchange', route);
-window.addEventListener('popstate', route);
-for (const link of document.querySelectorAll('.forecast-switch a')) {
-  link.addEventListener('click', event => {
-    if (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey || event.button !== 0) return;
-    event.preventDefault();
-    if (window.location.hash !== link.hash) history.pushState(null, '', link.hash);
-    openPanel(link.dataset.panel);
-  });
-}
+syncForecastLinks();
+window.addEventListener('popstate', syncForecastLinks);
 
 async function asset(name) {
   const response = await fetch(new URL('./lab/' + name, import.meta.url));
@@ -53,15 +21,19 @@ function showRetry(status, message, retry) {
 
 async function loadForecasts() {
   const status = el('forecast-status');
+  status.hidden = false;
   status.textContent = 'Loading the sampled futures…';
   try {
     const raw = await asset('forecast-samples.json');
     const data = prepareForecasts(raw);
-    el('forecast-sample-count').textContent = data.patients.reduce((n, p) => n + p.runs.length, 0).toLocaleString('en-US');
-    el('forecast-cohort-count').textContent = data.patients.length + ' held-out synthetic patients × ' + raw.drawsPerPatient + ' futures';
-    mountPopulation(el('population'), data);
-    pendingPatientData = data;
-    mountPatientWhenVisible();
+    const host = document.querySelector('[data-forecast-view]');
+    if (host.id === 'patient') {
+      const {mountMultitask} = await import('./lab/multitask-view.js');
+      mountMultitask(host, data);
+    } else {
+      const {mountPopulation} = await import('./lab/population-view.js');
+      mountPopulation(host, data);
+    }
     status.hidden = true;
   } catch (error) {
     console.error(error);
@@ -78,6 +50,7 @@ const questions = {
 };
 async function loadBenchmark() {
   const status = el('benchmark-status');
+  status.hidden = false;
   status.textContent = 'Loading published comparisons…';
   try {
     const {rows} = await asset('forecast-benchmarks.json');
@@ -116,4 +89,4 @@ async function loadBenchmark() {
   }
 }
 loadForecasts();
-loadBenchmark();
+if (el('benchmark')) loadBenchmark();
