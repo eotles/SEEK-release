@@ -43,7 +43,7 @@ In either advanced layout, hover over a node to preview it while keeping the cur
 
 In **Compare futures**, select two paths to jump to their first matching token after the split or their highest-cosine pair of different tokens at aligned positions. In **Branching paths**, paths separate at their first different token. A ring represents a decoded event group, which can span several raw tokens. Choosing a group selects its first visible token. Moving by individual token updates the group and the same-position comparison for every displayed path. Both layouts also support live runs and the observed continuation from the simulated record.
 
-The [token dictionary](dictionary.html) uses the released vocabulary, fitted measurement boundaries, and the cohort’s index of clinical codes. It supports lookup in both directions, links each observed clinical code to its token pieces, and shows ranges for each fitted test and unit. Bare result bins and shared code fragments need neighboring tokens for clinical interpretation.
+The [token dictionary](dictionary.html) pairs a guide to the token categories and encounter grammar with a scrollable list of the released vocabulary. It supports lookup in both directions, links each observed clinical code to its token pieces, and shows ranges for each fitted test and unit. Bare result bins and shared code fragments need neighboring tokens for clinical interpretation.
 
 Rebuild the site assets with the quickstart Python dependencies. The export scripts verify the input manifests and check the fitted token IDs against the tutorial vocabulary.
 
@@ -65,7 +65,7 @@ Page text and SEEK-authored synthetic data are available under [CC BY 4.0](https
 
 ## Forecast experiments
 
-The [forecast introduction](forecasts.html) shows how sampled futures can answer a question about one patient or estimate how many visits to expect across a group. It links to both interactive experiments.
+The [forecast introduction](forecasts.html) follows one discharge through three sampled paths, classifies 32 futures for that patient, and then counts visits across 32 patients. Its workload figure places one sampled total alongside the distribution from the population experiment. Both patient and population examples link to the corresponding interactive experiment.
 
 [Population workload](population.html) combines post-discharge visit counts from 32 held-out synthetic patients. Each contributes one independent draw from their own trajectories with sufficient follow-up. Discrete convolution produces the distribution of cohort totals and the chance of exceeding a visitor-selected workload threshold. The chart opens with the probability distribution of total encounters. Visitors can walk through one possible cohort total and enable capacity planning to set a threshold. The observed comparison uses the same patients and window. Windows align to each discharge.
 
